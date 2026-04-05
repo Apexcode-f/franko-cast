@@ -88,6 +88,16 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     }
     return ok(c, { imported, skipped });
   });
+  app.post('/api/voters/clear', async (c) => {
+    try {
+      const page = await UserEntity.list(c.env);
+      const ids = page.items.map(v => v.id);
+      const count = await UserEntity.deleteMany(c.env, ids);
+      return ok(c, { deleted: count });
+    } catch (e: any) {
+      return bad(c, e.message || 'Failed to clear registry');
+    }
+  });
   // ADMIN STATS
   app.get('/api/admin/stats', async (c) => {
     const elections = await ElectionEntity.list(c.env);
