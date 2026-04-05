@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Play, CircleStop, UserPlus, Info } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,56 +18,81 @@ import type { Election, Candidate } from '@shared/types';
 export function AdminElections() {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [newElection, setNewElection] = useState<Partial<Election>>({
-    title: '',
-    description: '',
-    targetDistrict: 'National',
-    status: 'draft',
-    candidates: []
+
+  const electionSchema = z.object({
+    title: z.string().min(1, 'Title required'),
+    description: z.string().min(10, 'Description too short'),
+    targetDistrict: z.string().min(1, 'District required'),
+    candidates: z.array(z.object({
+      id: z.string(),
+      name: z.string().min(1, 'Name required'),
+      party: z.string().min(1, 'Party required'),
+      bio: z.string(),
+      photoUrl: z.string().optional()
+    })).min(1, 'At least one candidate required')
   });
+  type ElectionFormData = z.infer<typeof electionSchema>;
+
+  const form = useForm<ElectionFormData>({
+    resolver: zodResolver(electionSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      targetDistrict: 'National',
+      candidates: []
+    }
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'candidates'
+  });
+
   const { data: elections, isLoading } = useQuery({
     queryKey: ['elections'],
     queryFn: () => api<Election[]>('/api/elections')
   });
+
+  React.useEffect(() => {
+    if (isCreateOpen) form.reset();
+  }, [form, isCreateOpen]);
   const createMutation = useMutation({
-    mutationFn: (data: Partial<Election>) => api<Election>('/api/elections', { method: 'POST', body: JSON.stringify(data) }),
+    mutationFn: (data: ElectionFormData) => api<Election>('/api/elections', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['elections'] });
+      form.reset();
       setIsCreateOpen(false);
-      setNewElection({ title: '', description: '', targetDistrict: 'National', status: 'draft', candidates: [] });
       toast.success('Election created successfully');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to create election');
     }
   });
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => 
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
       api(`/api/elections/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['elections'] });
       toast.success('Election status updated');
+    },
+    onError: (err: any) => {
+      toast.error('Failed to update election status');
     }
   });
+  
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api(`/api/elections/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['elections'] });
       toast.success('Election deleted');
+    },
+    onError: (err: any) => {
+      toast.error('Failed to delete election');
     }
   });
-  const addCandidateToNew = () => {
-    const candidate: Candidate = {
-      id: crypto.randomUUID(),
-      name: '',
-      party: '',
-      bio: '',
-      photoUrl: `https://images.unsplash.com/photo-${Math.floor(Math.random() * 1000)}?auto=format&fit=crop&q=80&w=400`
-    };
-    setNewElection(prev => ({ ...prev, candidates: [...(prev.candidates || []), candidate] }));
-  };
-  const updateCandidate = (id: string, field: keyof Candidate, value: string) => {
-    setNewElection(prev => ({
-      ...prev,
-      candidates: prev.candidates?.map(c => c.id === id ? { ...c, [field]: value } : c)
-    }));
+
+  const onSubmit = (data: ElectionFormData) => {
+    createMutation.mutate(data);
   };
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 lg:py-12 space-y-8">
@@ -79,47 +108,121 @@ export function AdminElections() {
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Define New Election</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label className="text-sm font-medium">Election Title</label>
-                  <Input value={newElection.title} onChange={e => setNewElection(p => ({ ...p, title: e.target.value }))} placeholder="2024 General Assembly" />
+              <DialogHeader>
+                <DialogTitle>Define New Election</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2 col-span-2 md:col-span-1">
+                    <label className="text-sm font-medium">Election Title</label>
+                    <Input {...form.register('title')} placeholder="2024 General Assembly" />
+                    {form.formState.errors.title && (
+                      <p className="text-sm text-destructive mt-1">{form.formState.errors.title.message}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 col-span-2 md:col-span-1">
+                    <label className="text-sm font-medium">Target District</label>
+                    <Input {...form.register('targetDistrict')} placeholder="e.g. District 1 or National" />
+                    {form.formState.errors.targetDistrict && (
+                      <p className="text-sm text-destructive mt-1">{form.formState.errors.targetDistrict.message}</p>
+                    )}
+                  </div>
                 </div>
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label className="text-sm font-medium">Target District</label>
-                  <Input value={newElection.targetDistrict} onChange={e => setNewElection(p => ({ ...p, targetDistrict: e.target.value }))} placeholder="e.g. District 1 or National" />
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Description</label>
+                  <Textarea {...form.register('description')} placeholder="Details about the election purpose..." />
+                  {form.formState.errors.description && (
+                    <p className="text-sm text-destructive mt-1">{form.formState.errors.description.message}</p>
+                  )}
                 </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Description</label>
-                <Textarea value={newElection.description} onChange={e => setNewElection(p => ({ ...p, description: e.target.value }))} placeholder="Details about the election purpose..." />
-              </div>
-              <div className="space-y-4">
-                <div className="flex justify-between items-center border-b pb-2">
-                  <h3 className="font-semibold flex items-center gap-2"><UserPlus className="h-4 w-4" /> Candidates</h3>
-                  <Button type="button" variant="outline" size="sm" onClick={addCandidateToNew}>Add Candidate</Button>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center border-b pb-2">
+                    <h3 className="font-semibold flex items-center gap-2">
+                      <UserPlus className="h-4 w-4" /> Candidates ({fields.length})
+                    </h3>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        append({
+                          id: crypto.randomUUID(),
+                          name: '',
+                          party: '',
+                          bio: '',
+                          photoUrl: `https://ui-avatars.com/api/?name=Candidate&size=400&background=6B7280&color=fff`
+                        })
+                      }
+                    >
+                      Add Candidate
+                    </Button>
+                  </div>
+                  {fields.map((field, index) => (
+                    <Card key={field.id} className="p-4 bg-muted/30 border-dashed relative">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="absolute top-2 right-2 h-6 w-6 p-0 opacity-70 hover:opacity-100"
+                        type="button"
+                        onClick={() => remove(index)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                      <div className="grid grid-cols-2 gap-4 pt-4">
+                        <div>
+                          <Input
+                            {...form.register(`candidates.${index}.name`, { required: 'Name required' })}
+                            placeholder="Full Name"
+                          />
+                          {form.formState.errors.candidates?.[index]?.name && (
+                            <p className="text-sm text-destructive mt-1">
+                              {form.formState.errors.candidates[index]?.name?.message}
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <Input
+                            {...form.register(`candidates.${index}.party`, { required: 'Party required' })}
+                            placeholder="Party"
+                          />
+                          {form.formState.errors.candidates?.[index]?.party && (
+                            <p className="text-sm text-destructive mt-1">
+                              {form.formState.errors.candidates[index]?.party?.message}
+                            </p>
+                          )}
+                        </div>
+                        <div className="col-span-2">
+                          <Textarea
+                            {...form.register(`candidates.${index}.bio`)}
+                            placeholder="Short Bio"
+                          />
+                        </div>
+                        <Input
+                          className="col-span-2"
+                          {...form.register(`candidates.${index}.photoUrl`)}
+                          placeholder="Photo URL (optional)"
+                        />
+                      </div>
+                    </Card>
+                  ))}
                 </div>
-                {newElection.candidates?.map((c) => (
-                  <Card key={c.id} className="p-4 bg-muted/30 border-dashed">
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input placeholder="Full Name" value={c.name} onChange={e => updateCandidate(c.id, 'name', e.target.value)} />
-                      <Input placeholder="Party" value={c.party} onChange={e => updateCandidate(c.id, 'party', e.target.value)} />
-                      <Textarea className="col-span-2" placeholder="Short Bio" value={c.bio} onChange={e => updateCandidate(c.id, 'bio', e.target.value)} />
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsCreateOpen(false)}>Cancel</Button>
-              <Button onClick={() => createMutation.mutate(newElection)} disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Saving...' : 'Save Draft'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
+              </form>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    form.reset();
+                    setIsCreateOpen(false);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={!form.formState.isValid || createMutation.isPending}>
+                  {createMutation.isPending ? 'Saving...' : 'Save Draft'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
         </Dialog>
       </div>
       <Card className="border-none shadow-soft overflow-hidden">

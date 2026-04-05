@@ -1,5 +1,5 @@
 import React from "react";
-import { LayoutDashboard, Gavel, Users, Settings, LogOut, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Gavel, Users, LogOut, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -59,12 +59,6 @@ export function AppSidebar(): JSX.Element {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => navigate('/admin/settings')}>
-              <Settings className="h-4 w-4" />
-              <span>Settings</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={handleLogout} className="text-destructive hover:text-destructive">
               <LogOut className="h-4 w-4" />

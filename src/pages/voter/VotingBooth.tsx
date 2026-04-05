@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Check, ArrowLeft, ShieldCheck, Printer, RefreshCcw } from 'lucide-react';
+import { Check, ArrowLeft, ShieldCheck, Printer, RefreshCcw, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,11 +22,12 @@ export function VotingBooth() {
     queryFn: () => api<Election>(`/api/elections/${id}`)
   });
   const voteMutation = useMutation({
-    mutationFn: (candidateId: string) => 
+    mutationFn: (candidateId: string) =>
       api<VoteReceipt>(`/api/elections/${id}/vote`, {
         method: 'POST',
         body: JSON.stringify({ userId: user?.id, candidateId })
-      })
+      }),
+    onError: (error: any) => toast.error(error.message || 'Vote submission failed')
   });
   if (isLoading) return <div className="min-h-screen flex items-center justify-center">Loading Booth...</div>;
   if (!election) return <div>Election not found</div>;
@@ -54,6 +56,32 @@ export function VotingBooth() {
       </div>
     );
   }
+
+  if (voteMutation.isError) {
+    return (
+      <motion.div 
+        initial={{ scale: 0.9, opacity: 0 }} 
+        animate={{ scale: 1, opacity: 1 }} 
+        className="min-h-screen flex items-center justify-center p-6 bg-red-50 dark:bg-red-950/20"
+      >
+        <Card className="max-w-lg w-full border-2 border-red-500/50 shadow-2xl text-center p-12 space-y-8 bg-card/50 backdrop-blur">
+          <div className="mx-auto w-20 h-20 bg-red-500 rounded-full flex items-center justify-center shadow-red-500/20 shadow-xl">
+            <AlertCircle className="h-10 w-10 text-white" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold text-destructive">Vote Failed</h1>
+            <p className="text-muted-foreground">There was an error submitting your vote. Please try again.</p>
+          </div>
+          <Button 
+            className="w-full bg-red-600 hover:bg-red-700" 
+            onClick={() => { voteMutation.reset(); setSelectedId(null); }}
+          >
+            Clear & Retry
+          </Button>
+        </Card>
+      </motion.div>
+    );
+  }
   return (
     <div className="max-w-5xl mx-auto px-4 py-12">
       <div className="flex items-center gap-4 mb-10">
@@ -76,7 +104,16 @@ export function VotingBooth() {
               selectedId === candidate.id ? "border-blue-500 ring-2 ring-blue-500/20" : "hover:border-blue-300"
             )}>
               <div className="aspect-[16/9] overflow-hidden">
-                <img src={candidate.photoUrl} alt={candidate.name} className="w-full h-full object-cover grayscale-[0.5] hover:grayscale-0 transition-all duration-500" />
+                <img 
+                  src={candidate.photoUrl} 
+                  alt={candidate.name} 
+                  className="w-full h-full object-cover grayscale-[0.5] hover:grayscale-0 transition-all duration-500" 
+                  onError={(e) => { 
+                    const target = e.currentTarget; 
+                    const name = candidate.name; 
+                    target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Candidate')}&size=400&background=6B7280&color=fff`; 
+                  }} 
+                />
               </div>
               <CardContent className="p-6">
                 <div className="flex justify-between items-center mb-2">

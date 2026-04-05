@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, UserCheck, Search, Database } from 'lucide-react';
 import { api } from '@/lib/api-client';
@@ -8,12 +8,31 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import type { User } from '@shared/types';
+
+const voterSchema = z.object({
+  id: z.string().min(1, 'Voter ID required'),
+  name: z.string().min(1, 'Name required'),
+  district: z.string().min(1, 'District required')
+});
+type VoterForm = z.infer<typeof voterSchema>;
+
 export function AdminVoters() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [newVoter, setNewVoter] = useState({ name: '', district: '', id: '' });
+  
+  const form = useForm<VoterForm>({
+    resolver: zodResolver(voterSchema),
+    defaultValues: { id: '', name: '', district: '' }
+  });
+
+  useEffect(() => {
+    if (isAddOpen) form.reset();
+  }, [isAddOpen, form]);
   const { data: voters, isLoading } = useQuery({
     queryKey: ['voters'],
     queryFn: () => api<User[]>('/api/voters')
@@ -22,10 +41,11 @@ export function AdminVoters() {
     mutationFn: (data: Partial<User>) => api<User>('/api/voters', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['voters'] });
+      form.reset();
       setIsAddOpen(false);
-      setNewVoter({ name: '', district: '', id: '' });
       toast.success('Voter registered');
-    }
+    },
+    onError: (error: any) => toast.error(error.message || 'Failed to register voter')
   });
   const filteredVoters = voters?.filter(v => 
     v.name.toLowerCase().includes(search.toLowerCase()) || 
@@ -45,19 +65,41 @@ export function AdminVoters() {
             </Button>
           </DialogTrigger>
           <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Register New Voter</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <Input placeholder="Voter ID (e.g. V-001)" value={newVoter.id} onChange={e => setNewVoter(p => ({ ...p, id: e.target.value }))} />
-              <Input placeholder="Full Name" value={newVoter.name} onChange={e => setNewVoter(p => ({ ...p, name: e.target.value }))} />
-              <Input placeholder="District Name" value={newVoter.district} onChange={e => setNewVoter(p => ({ ...p, district: e.target.value }))} />
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsAddOpen(false)}>Cancel</Button>
-              <Button onClick={() => addVoterMutation.mutate(newVoter)}>Confirm Registration</Button>
-            </DialogFooter>
-          </DialogContent>
+              <DialogHeader>
+                <DialogTitle>Register New Voter</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={form.handleSubmit((data) => addVoterMutation.mutate(data))} className="space-y-4 py-4">
+                <div>
+                  <Input placeholder="Voter ID (e.g. V-001)" {...form.register('id')} />
+                  {form.formState.errors.id && (
+                    <p className="text-sm text-destructive mt-1">{form.formState.errors.id.message}</p>
+                  )}
+                </div>
+                <div>
+                  <Input placeholder="Full Name" {...form.register('name')} />
+                  {form.formState.errors.name && (
+                    <p className="text-sm text-destructive mt-1">{form.formState.errors.name.message}</p>
+                  )}
+                </div>
+                <div>
+                  <Input placeholder="District Name" {...form.register('district')} />
+                  {form.formState.errors.district && (
+                    <p className="text-sm text-destructive mt-1">{form.formState.errors.district.message}</p>
+                  )}
+                </div>
+              </form>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => { form.reset(); setIsAddOpen(false); }}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={!form.formState.isValid || addVoterMutation.isPending}
+                >
+                  Confirm Registration
+                </Button>
+              </DialogFooter>
+            </DialogContent>
         </Dialog>
       </div>
       <div className="flex gap-4">
@@ -65,7 +107,29 @@ export function AdminVoters() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Search voters by name or district..." className="pl-10" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <Button variant="outline" className="gap-2"><Database className="h-4 w-4" /> Export CSV</Button>
+        <Button 
+          variant="outline" 
+          className="gap-2"
+          disabled={isLoading || !filteredVoters?.length}
+          onClick={() => {
+            if (!filteredVoters?.length) return;
+            const headers = ['ID', 'Name', 'District', 'Role'];
+            const csvContent = [
+              headers,
+              ...filteredVoters.map(v => [v.id, v.name, v.district, v.role])
+            ].map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'voters.csv';
+            link.click();
+            URL.revokeObjectURL(url);
+            toast.success('Voters exported successfully');
+          }}
+        >
+          <Database className="h-4 w-4" /> Export CSV
+        </Button>
       </div>
       <Card>
         <Table>

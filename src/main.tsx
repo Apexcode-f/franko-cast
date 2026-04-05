@@ -20,6 +20,7 @@ import { AdminElections } from '@/pages/admin/AdminElections';
 import { AdminVoters } from '@/pages/admin/AdminVoters';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { Toaster } from '@/components/ui/sonner';
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -63,6 +64,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
         <RouterProvider router={router} />
+        <Toaster richColors closeButton />
       </ErrorBoundary>
     </QueryClientProvider>
   </StrictMode>,

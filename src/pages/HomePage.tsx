@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useAuthStore } from '@/store/useAuthStore';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Toaster } from '@/components/ui/sonner';
+
 export function HomePage() {
   const navigate = useNavigate();
   const login = useAuthStore(s => s.login);
@@ -71,7 +71,6 @@ export function HomePage() {
           © 2024 CivicCast Systems. Securely encrypted.
         </p>
       </div>
-      <Toaster richColors closeButton />
     </div>
   );
 }
