@@ -23,21 +23,21 @@ export function HomePage() {
             <div className="bg-blue-600 p-2 rounded-lg">
               <ShieldCheck className="h-10 w-10 text-white" />
             </div>
-            <h1 className="text-3xl font-display font-bold">CivicCast</h1>
+            <h1 className="text-3xl font-display font-bold">CivicCast Ghana</h1>
           </div>
           <h2 className="text-5xl font-display font-bold leading-tight">
-            The Future of <span className="text-blue-500">Secure</span> Democracy.
+            The Future of <span className="text-blue-500">Secure</span> Ghana Elections.
           </h2>
           <p className="text-xl text-slate-300">
-            Enterprise-grade electronic voting with cryptographic anonymity and real-time verifiable results.
+            Protecting the integrity of the vote with phone-based anti-duplication and anonymous balloting.
           </p>
         </div>
       </div>
       <div className="flex flex-col items-center justify-center p-8 bg-background">
         <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur">
           <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold text-foreground">Welcome Back</CardTitle>
-            <CardDescription className="text-muted-foreground">Select your portal to continue</CardDescription>
+            <CardTitle className="text-3xl font-bold text-foreground">Registry Portal</CardTitle>
+            <CardDescription className="text-muted-foreground">Verify your identity to proceed</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button
@@ -53,7 +53,7 @@ export function HomePage() {
                 <span className="w-full border-t border-input" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Internal Access</span>
+                <span className="bg-background px-2 text-muted-foreground">Official Access</span>
               </div>
             </div>
             <Button
@@ -68,7 +68,7 @@ export function HomePage() {
           </CardContent>
         </Card>
         <p className="mt-8 text-sm text-muted-foreground">
-          © 2024 CivicCast Systems. Securely encrypted.
+          © 2024 CivicCast Ghana. Multi-Factor Identity Verification.
         </p>
       </div>
     </div>

@@ -3,7 +3,13 @@ import type { User, Election } from "@shared/types";
 export class UserEntity extends IndexedEntity<User> {
   static readonly entityName = "user";
   static readonly indexName = "users";
-  static readonly initialState: User = { id: "", name: "", role: 'voter', district: "" };
+  static readonly initialState: User = { 
+    id: "", 
+    name: "", 
+    role: 'voter', 
+    district: "", 
+    phone: "" 
+  };
   static seedData: User[] = [];
 }
 export class ElectionEntity extends IndexedEntity<Election> {
@@ -24,7 +30,8 @@ export class ElectionEntity extends IndexedEntity<Election> {
   async castVote(userId: string, candidateId: string): Promise<string> {
     return await this.mutate(state => {
       if (state.status !== 'active') throw new Error("Election is not active");
-      if (state.votedUserIds.includes(userId)) throw new Error("User has already voted in this election");
+      // userId is now the voter's phone number
+      if (state.votedUserIds.includes(userId)) throw new Error("This phone number has already cast a ballot in this election");
       const newResults = { ...state.results };
       newResults[candidateId] = (newResults[candidateId] || 0) + 1;
       return {

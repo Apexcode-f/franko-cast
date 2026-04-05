@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Env } from './core-utils';
 import { UserEntity, ElectionEntity } from "./entities";
 import { ok, bad, notFound } from './core-utils';
-import { Election } from "@shared/types";
+import { Election, User } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // ELECTIONS
   app.get('/api/elections', async (c) => {
@@ -13,13 +13,13 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const data = await c.req.json<Election>();
     if (!data.title) return bad(c, 'Title is required');
     const id = crypto.randomUUID();
-    const election = await ElectionEntity.create(c.env, { 
-      ...data, 
-      id, 
+    const election = await ElectionEntity.create(c.env, {
+      ...data,
+      id,
       status: 'draft',
       votedUserIds: [],
       results: {},
-      createdAt: Date.now() 
+      createdAt: Date.now()
     });
     return ok(c, election);
   });
@@ -28,7 +28,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const data = await c.req.json<Partial<Election>>();
     const election = new ElectionEntity(c.env, id);
     if (!await election.exists()) return notFound(c);
-    // Safety check for candidates on start
     if (data.status === 'active') {
       const state = await election.getState();
       if (state.candidates.length < 1) return bad(c, 'Cannot start election without candidates');
@@ -48,13 +47,12 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/elections/:id/vote', async (c) => {
     const { userId, candidateId } = await c.req.json();
-    if (!userId || !candidateId) return bad(c, 'userId and candidateId required');
+    if (!userId || !candidateId) return bad(c, 'userId (phone) and candidateId required');
     try {
       const election = new ElectionEntity(c.env, c.req.param('id'));
       const state = await election.getState();
-      // Verification logic moved to castVote method in Entity, but we double-check here
       if (state.status !== 'active') return bad(c, 'Election is not open for voting');
-      if (state.votedUserIds.includes(userId)) return bad(c, 'You have already voted');
+      if (state.votedUserIds.includes(userId)) return bad(c, 'You have already voted from this device/number');
       const receiptId = await election.castVote(userId, candidateId);
       return ok(c, { receiptId, timestamp: Date.now(), electionId: c.req.param('id') });
     } catch (e: any) {
@@ -67,8 +65,19 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     return ok(c, page.items);
   });
   app.post('/api/voters', async (c) => {
-    const data = await c.req.json();
-    const user = await UserEntity.create(c.env, { ...data, role: 'voter' });
+    const data = await c.req.json<User>();
+    if (!data.phone) return bad(c, 'Phone number is required for verification');
+    // Primary ID is the phone number for global anti-dupe
+    const phoneId = data.phone.trim();
+    const existingVoter = new UserEntity(c.env, phoneId);
+    if (await existingVoter.exists()) {
+      return bad(c, 'This phone number is already registered in the electoral roll');
+    }
+    const user = await UserEntity.create(c.env, { 
+      ...data, 
+      id: phoneId,
+      role: 'voter' 
+    });
     return ok(c, user);
   });
   // ADMIN STATS

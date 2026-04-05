@@ -5,10 +5,11 @@ export interface ApiResponse<T = unknown> {
 }
 export type UserRole = 'admin' | 'voter';
 export interface User {
-  id: string;
+  id: string; // For voters, id will be equal to phone for anti-duplication
   name: string;
   role: UserRole;
   district: string;
+  phone: string; // Mandatory for Ghana Anti-Dupe verification
 }
 export interface Candidate {
   id: string;
@@ -25,7 +26,7 @@ export interface Election {
   status: ElectionStatus;
   targetDistrict: string; // District-based targeting
   candidates: Candidate[];
-  votedUserIds: string[]; // List of IDs to prevent double voting
+  votedUserIds: string[]; // List of unique phone strings to prevent double voting
   results: Record<string, number>; // candidateId -> count (Anonymous Tally)
   createdAt: number;
 }

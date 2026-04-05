@@ -21,21 +21,21 @@ export function AuthPage() {
         <div className="relative z-10 space-y-6 max-w-xl">
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-10 w-10 text-blue-500" />
-            <h1 className="text-3xl font-display font-bold">CivicCast</h1>
+            <h1 className="text-3xl font-display font-bold">CivicCast Ghana</h1>
           </div>
           <h2 className="text-5xl font-display font-bold leading-tight">
-            The Future of <span className="text-blue-500">Secure</span> Democracy.
+            The Future of <span className="text-blue-500">Secure</span> Ghana Elections.
           </h2>
           <p className="text-xl text-slate-300">
-            Enterprise-grade electronic voting with cryptographic anonymity and real-time verifiable results.
+            Enterprise-grade anti-dupe verification with Ghana phone number mapping and real-time verifiable results.
           </p>
         </div>
       </div>
       <div className="flex flex-col items-center justify-center p-8 bg-background">
         <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur">
           <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold">Welcome Back</CardTitle>
-            <CardDescription>Select your portal to continue</CardDescription>
+            <CardTitle className="text-3xl font-bold">Registry Portal</CardTitle>
+            <CardDescription>Verified Access for Registered Voters & Officials</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button
@@ -51,7 +51,7 @@ export function AuthPage() {
                 <span className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Internal Access</span>
+                <span className="bg-background px-2 text-muted-foreground">Electoral Management</span>
               </div>
             </div>
             <Button
@@ -61,12 +61,12 @@ export function AuthPage() {
               onClick={() => handleLogin('admin')}
             >
               <ShieldAlert className="h-6 w-6" />
-              Admin Command Center
+              Command Center
             </Button>
           </CardContent>
         </Card>
         <p className="mt-8 text-sm text-muted-foreground">
-          © 2024 CivicCast Systems. Securely encrypted.
+          © 2024 CivicCast Ghana. All ballots cryptographically sealed.
         </p>
       </div>
     </div>
