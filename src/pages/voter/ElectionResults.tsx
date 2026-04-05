@@ -93,7 +93,7 @@ export function ElectionResults() {
             </div>
             <Card className="p-4 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 shadow-sm shrink-0">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="h-6 w-6 text-emerald-500" loading="lazy" />
+                <ShieldCheck className="h-6 w-6 text-emerald-500" />
                 <div>
                   <p className="text-xs font-bold text-emerald-600 uppercase">Immutable Tally</p>
                   <p className="text-sm font-medium">FrankoCast Sealed</p>
