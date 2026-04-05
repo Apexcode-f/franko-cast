@@ -35,10 +35,10 @@ export function VoterDashboard() {
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div className="space-y-1">
             <h1 className="text-4xl font-display font-bold tracking-tight">Voter Dashboard</h1>
-            <p className="text-muted-foreground text-lg">
+            <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-lg">
               Welcome, <span className="text-foreground font-semibold">{user.name}</span>.
-              Region: <Badge variant="secondary" className="ml-1">{user.district || 'Unassigned'}</Badge>
-            </p>
+              Region: <Badge variant="secondary">{user.district || 'Unassigned'}</Badge>
+            </div>
           </div>
           <Button variant="ghost" className="gap-2 text-muted-foreground hover:text-foreground" onClick={() => { logout(); navigate('/'); }}>
             <LogOut className="h-4 w-4" /> Sign Out

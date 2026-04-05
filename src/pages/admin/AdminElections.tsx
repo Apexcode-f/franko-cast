@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import type { Election, Candidate } from '@shared/types';
@@ -55,7 +55,7 @@ export function AdminElections() {
 
   React.useEffect(() => {
     if (isCreateOpen) form.reset();
-  }, [form, isCreateOpen]);
+  }, [isCreateOpen, form.reset]);
   const createMutation = useMutation({
     mutationFn: (data: ElectionFormData) => api<Election>('/api/elections', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: () => {
@@ -108,105 +108,110 @@ export function AdminElections() {
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-6 max-h-[70vh] overflow-auto">
               <DialogHeader>
                 <DialogTitle>Define New Election</DialogTitle>
+                <DialogDescription className="text-muted-foreground">Set up a new election with title, district, description, and candidate details.</DialogDescription>
               </DialogHeader>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2 col-span-2 md:col-span-1">
-                    <label className="text-sm font-medium">Election Title</label>
-                    <Input {...form.register('title')} placeholder="2024 General Assembly" />
-                    {form.formState.errors.title && (
-                      <p className="text-sm text-destructive mt-1">{form.formState.errors.title.message}</p>
-                    )}
-                  </div>
-                  <div className="space-y-2 col-span-2 md:col-span-1">
-                    <label className="text-sm font-medium">Target District</label>
-                    <Input {...form.register('targetDistrict')} placeholder="e.g. District 1 or National" />
-                    {form.formState.errors.targetDistrict && (
-                      <p className="text-sm text-destructive mt-1">{form.formState.errors.targetDistrict.message}</p>
-                    )}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Description</label>
-                  <Textarea {...form.register('description')} placeholder="Details about the election purpose..." />
-                  {form.formState.errors.description && (
-                    <p className="text-sm text-destructive mt-1">{form.formState.errors.description.message}</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2 col-span-2 md:col-span-1">
+                  <label className="text-sm font-medium">Election Title</label>
+                  <Input {...form.register('title')} placeholder="2024 General Assembly" />
+                  {form.formState.errors.title && (
+                    <p className="text-sm text-destructive mt-1">{form.formState.errors.title.message}</p>
                   )}
                 </div>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center border-b pb-2">
-                    <h3 className="font-semibold flex items-center gap-2">
-                      <UserPlus className="h-4 w-4" /> Candidates ({fields.length})
-                    </h3>
+                <div className="space-y-2 col-span-2 md:col-span-1">
+                  <label className="text-sm font-medium">Target District</label>
+                  <Input {...form.register('targetDistrict')} placeholder="e.g. District 1 or National" />
+                  {form.formState.errors.targetDistrict && (
+                    <p className="text-sm text-destructive mt-1">{form.formState.errors.targetDistrict.message}</p>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Description</label>
+                <Textarea {...form.register('description')} placeholder="Details about the election purpose..." />
+                {form.formState.errors.description && (
+                  <p className="text-sm text-destructive mt-1">{form.formState.errors.description.message}</p>
+                )}
+              </div>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center border-b pb-2">
+                  <h3 className="font-semibold flex items-center gap-2">
+                    <UserPlus className="h-4 w-4" /> Candidates ({fields.length})
+                  </h3>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      append({
+                        id: crypto.randomUUID(),
+                        name: '',
+                        party: '',
+                        bio: '',
+                        photoUrl: `https://ui-avatars.com/api/?name=Candidate&size=400&background=6B7280&color=fff`
+                      })
+                    }
+                  >
+                    Add Candidate
+                  </Button>
+                </div>
+                {fields.map((field, index) => (
+                  <Card key={field.id} className="p-4 bg-muted/30 border-dashed relative">
                     <Button
-                      type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      onClick={() =>
-                        append({
-                          id: crypto.randomUUID(),
-                          name: '',
-                          party: '',
-                          bio: '',
-                          photoUrl: `https://ui-avatars.com/api/?name=Candidate&size=400&background=6B7280&color=fff`
-                        })
-                      }
+                      className="absolute top-2 right-2 h-6 w-6 p-0 opacity-70 hover:opacity-100"
+                      type="button"
+                      onClick={() => remove(index)}
                     >
-                      Add Candidate
+                      <Trash2 className="h-3 w-3" />
                     </Button>
-                  </div>
-                  {fields.map((field, index) => (
-                    <Card key={field.id} className="p-4 bg-muted/30 border-dashed relative">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="absolute top-2 right-2 h-6 w-6 p-0 opacity-70 hover:opacity-100"
-                        type="button"
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                      <div className="grid grid-cols-2 gap-4 pt-4">
-                        <div>
-                          <Input
-                            {...form.register(`candidates.${index}.name`, { required: 'Name required' })}
-                            placeholder="Full Name"
-                          />
-                          {form.formState.errors.candidates?.[index]?.name && (
-                            <p className="text-sm text-destructive mt-1">
-                              {form.formState.errors.candidates[index]?.name?.message}
-                            </p>
-                          )}
-                        </div>
-                        <div>
-                          <Input
-                            {...form.register(`candidates.${index}.party`, { required: 'Party required' })}
-                            placeholder="Party"
-                          />
-                          {form.formState.errors.candidates?.[index]?.party && (
-                            <p className="text-sm text-destructive mt-1">
-                              {form.formState.errors.candidates[index]?.party?.message}
-                            </p>
-                          )}
-                        </div>
-                        <div className="col-span-2">
-                          <Textarea
-                            {...form.register(`candidates.${index}.bio`)}
-                            placeholder="Short Bio"
-                          />
-                        </div>
+                    <div className="grid grid-cols-2 gap-4 pt-4">
+                      <div>
                         <Input
-                          className="col-span-2"
-                          {...form.register(`candidates.${index}.photoUrl`)}
-                          placeholder="Photo URL (optional)"
+                          {...form.register(`candidates.${index}.name`)}
+                          placeholder="Full Name"
+                        />
+                        {form.formState.errors.candidates?.[index]?.name && (
+                          <p className="text-sm text-destructive mt-1">
+                            {form.formState.errors.candidates[index]?.name?.message}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <Input
+                          {...form.register(`candidates.${index}.party`)}
+                          placeholder="Party"
+                        />
+                        {form.formState.errors.candidates?.[index]?.party && (
+                          <p className="text-sm text-destructive mt-1">
+                            {form.formState.errors.candidates[index]?.party?.message}
+                          </p>
+                        )}
+                      </div>
+                      <div className="col-span-2">
+                        <Textarea
+                          {...form.register(`candidates.${index}.bio`)}
+                          placeholder="Short Bio"
                         />
                       </div>
-                    </Card>
-                  ))}
-                </div>
-              </form>
+                      <Input
+                        className="col-span-2"
+                        {...form.register(`candidates.${index}.photoUrl`)}
+                        placeholder="Photo URL (optional)"
+                      />
+                    </div>
+                  </Card>
+                ))}
+              </div>
+              {form.formState.errors.candidates && typeof form.formState.errors.candidates === 'string' ? (
+                <p className="text-sm text-destructive mt-2">{form.formState.errors.candidates}</p>
+              ) : form.formState.errors.candidates?.message && (
+                <p className="text-sm text-destructive mt-2">{form.formState.errors.candidates.message}</p>
+              )}
               <DialogFooter>
                 <Button
                   type="button"
@@ -222,7 +227,8 @@ export function AdminElections() {
                   {createMutation.isPending ? 'Saving...' : 'Save Draft'}
                 </Button>
               </DialogFooter>
-            </DialogContent>
+            </form>
+          </DialogContent>
         </Dialog>
       </div>
       <Card className="border-none shadow-soft overflow-hidden">
