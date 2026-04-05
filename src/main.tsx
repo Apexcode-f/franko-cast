@@ -1,7 +1,7 @@
 import '@/lib/errorReporter';
 import { enableMapSet } from "immer";
 enableMapSet();
-import { StrictMode } from 'react'
+
 import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter,
@@ -67,14 +67,12 @@ const router = createBrowserRouter([
   }
 ]);
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <HelmetProvider>
-      <QueryClientProvider client={queryClient}>
-        <ErrorBoundary>
-          <RouterProvider router={router} />
-          <Toaster richColors closeButton />
-        </ErrorBoundary>
-      </QueryClientProvider>
-    </HelmetProvider>
-  </StrictMode>,
+  <HelmetProvider>
+    <QueryClientProvider client={queryClient}>
+      <ErrorBoundary>
+        <RouterProvider router={router} />
+        <Toaster richColors closeButton />
+      </ErrorBoundary>
+    </QueryClientProvider>
+  </HelmetProvider>,
 )
