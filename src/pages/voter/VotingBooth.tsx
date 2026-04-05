@@ -3,100 +3,91 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Check, ArrowLeft, ShieldCheck, Printer, RefreshCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
-import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, VoteReceipt } from '@shared/types';
 import { cn } from '@/lib/utils';
-import { SEO } from '@/components/SEO';
 export function VotingBooth() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const userId = useAuthStore(s => s.user?.id);
+  const user = useAuthStore(s => s.user);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data: election, isLoading } = useQuery({
     queryKey: ['election', id],
     queryFn: () => api<Election>(`/api/elections/${id}`)
   });
   const voteMutation = useMutation({
-    mutationFn: (candidateId: string) =>
+    mutationFn: (candidateId: string) => 
       api<VoteReceipt>(`/api/elections/${id}/vote`, {
         method: 'POST',
-        body: JSON.stringify({ userId, candidateId })
-      }),
-    onSuccess: () => toast.success('Ballot cast successfully'),
-    onError: (error: any) => toast.error(error.message || 'Submission failed')
+        body: JSON.stringify({ userId: user?.id, candidateId })
+      })
   });
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center font-bold">Entering Secure Booth...</div>;
-  if (!election) return <div className="min-h-screen flex items-center justify-center">Session not found.</div>;
-  if (voteMutation.isSuccess && voteMutation.data) {
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center">Loading Booth...</div>;
+  if (!election) return <div>Election not found</div>;
+  if (voteMutation.isSuccess) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-emerald-50 dark:bg-emerald-900/10">
-        <SEO title="Vote Confirmed" noindex={true} />
-        <Card className="max-w-md w-full p-8 sm:p-12 text-center space-y-8 rounded-3xl border-emerald-500/20 shadow-2xl">
-          <div className="mx-auto w-24 h-24 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-emerald-500/20 shadow-xl">
-            <Check className="h-12 w-12" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold">Vote Confirmed</h1>
-            <p className="text-muted-foreground">Your anonymous ballot has been sealed and counted.</p>
-          </div>
-          <div className="p-5 bg-muted rounded-2xl font-mono text-[10px] sm:text-xs break-all border border-emerald-500/10">
-            <span className="block text-muted-foreground mb-1 uppercase font-bold tracking-widest">Receipt ID</span>
-            {voteMutation.data.receiptId}
-          </div>
-          <div className="flex flex-col gap-3">
-            <Button className="h-14 text-lg bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('/voter')}>Return Home</Button>
-            <Button variant="ghost" onClick={() => window.print()} className="text-muted-foreground"><Printer className="h-4 w-4 mr-2" /> Save PDF Receipt</Button>
-          </div>
-        </Card>
+      <div className="min-h-screen flex items-center justify-center p-6 bg-emerald-50 dark:bg-emerald-950/20">
+        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="max-w-lg w-full">
+          <Card className="border-2 border-emerald-500/50 shadow-2xl text-center p-12 space-y-8 bg-card/50 backdrop-blur">
+            <div className="mx-auto w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center shadow-emerald-500/20 shadow-xl">
+              <Check className="h-10 w-10 text-white" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold">Vote Confirmed</h1>
+              <p className="text-muted-foreground">Your ballot has been cast anonymously and registered successfully.</p>
+            </div>
+            <div className="p-6 rounded-xl bg-muted/50 border border-emerald-200/20 font-mono text-sm break-all">
+              <div className="text-xs text-muted-foreground uppercase mb-2">Secure Receipt ID</div>
+              {voteMutation.data.receiptId}
+            </div>
+            <div className="grid gap-3">
+              <Button className="w-full gap-2" onClick={() => window.print()} variant="outline"><Printer className="h-4 w-4" /> Print Receipt</Button>
+              <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('/voter')}>Return to Dashboard</Button>
+            </div>
+          </Card>
+        </motion.div>
       </div>
     );
   }
-  const selectedCandidate = election.candidates.find(c => c.id === selectedId);
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 pb-36 md:py-12 md:pb-40">
-      <SEO title={`Vote: ${election.title}`} noindex={true} />
+    <div className="max-w-5xl mx-auto px-4 py-12">
       <div className="flex items-center gap-4 mb-10">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/voter')} className="h-12 w-12">
-          <ArrowLeft className="h-6 w-6" />
-        </Button>
+        <Button variant="ghost" size="icon" onClick={() => navigate('/voter')}><ArrowLeft /></Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{election.title}</h1>
-          <p className="text-muted-foreground text-sm">Select one candidate to continue.</p>
+          <h1 className="text-3xl font-bold tracking-tight">{election.title}</h1>
+          <p className="text-muted-foreground">Select one candidate to cast your vote.</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-8 mb-24">
         {election.candidates.map((candidate) => (
-          <motion.div
+          <motion.div 
             key={candidate.id}
-            whileTap={{ scale: 0.98 }}
-            className="cursor-pointer h-full"
+            whileHover={{ y: -4 }}
+            className="cursor-pointer"
             onClick={() => setSelectedId(candidate.id)}
           >
             <Card className={cn(
-              "relative overflow-hidden border-2 transition-all h-full rounded-3xl",
-              selectedId === candidate.id ? "border-blue-500 ring-4 ring-blue-500/10" : "hover:border-blue-300"
+              "relative overflow-hidden border-2 transition-all h-full",
+              selectedId === candidate.id ? "border-blue-500 ring-2 ring-blue-500/20" : "hover:border-blue-300"
             )}>
-              <AspectRatio ratio={16 / 9}>
-                <img
-                  src={candidate.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(candidate.name)}&size=512`}
-                  alt={candidate.name}
-                  loading="lazy"
-                  className={cn("w-full h-full object-cover transition-transform", selectedId === candidate.id ? "scale-105" : "grayscale-[0.3]")}
-                />
-              </AspectRatio>
+              <div className="aspect-[16/9] overflow-hidden">
+                <img src={candidate.photoUrl} alt={candidate.name} className="w-full h-full object-cover grayscale-[0.5] hover:grayscale-0 transition-all duration-500" />
+              </div>
               <CardContent className="p-6">
-                <div className="flex justify-between items-center mb-3">
+                <div className="flex justify-between items-center mb-2">
                   <h3 className="text-xl font-bold">{candidate.name}</h3>
-                  <Badge variant="secondary" className="bg-blue-50 text-blue-600 border-blue-100">{candidate.party}</Badge>
+                  <Badge variant="outline">{candidate.party}</Badge>
                 </div>
-                <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{candidate.bio}</p>
+                <p className="text-muted-foreground text-sm leading-relaxed">{candidate.bio}</p>
+                {selectedId === candidate.id && (
+                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-4 right-4 bg-blue-500 text-white rounded-full p-1 shadow-lg">
+                    <Check className="h-5 w-5" />
+                  </motion.div>
+                )}
               </CardContent>
             </Card>
           </motion.div>
@@ -104,43 +95,39 @@ export function VotingBooth() {
       </div>
       <AnimatePresence>
         {selectedId && (
-          <motion.div
-            initial={{ y: 100, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 100, opacity: 0 }}
-            className="fixed bottom-0 left-0 right-0 p-6 sm:p-8 bg-background/95 backdrop-blur-xl border-t z-50 shadow-2xl pb-[env(safe-area-inset-bottom,24px)]"
+          <motion.div 
+            initial={{ y: 100 }} 
+            animate={{ y: 0 }} 
+            exit={{ y: 100 }} 
+            className="fixed bottom-0 left-0 right-0 p-6 bg-background/80 backdrop-blur-md border-t z-50"
           >
-            <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
-              <div className="flex items-center gap-4 text-center sm:text-left">
-                <div className="h-14 w-14 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                  <ShieldCheck className="h-8 w-8" />
-                </div>
+            <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-4">
+                <ShieldCheck className="h-8 w-8 text-blue-500" />
                 <div>
-                  <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest block mb-1">Final Selection</span>
-                  <p className="font-bold text-lg leading-none">{selectedCandidate?.name}</p>
+                  <span className="text-sm font-medium text-muted-foreground">Selection Ready</span>
+                  <p className="font-bold text-lg">{election.candidates.find(c => c.id === selectedId)?.name}</p>
                 </div>
               </div>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button className="w-full sm:w-auto h-16 sm:h-14 px-12 text-xl font-bold bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-500/20 rounded-2xl">
-                    Cast Official Ballot
-                  </Button>
+                  <Button size="lg" className="px-12 h-14 text-lg font-bold bg-blue-600 hover:bg-blue-700 shadow-blue-500/20 shadow-xl">Cast Final Ballot</Button>
                 </AlertDialogTrigger>
-                <AlertDialogContent className="rounded-3xl max-h-[90vh] overflow-y-auto">
+                <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle className="text-2xl">Confirm Your Selection</AlertDialogTitle>
-                    <AlertDialogDescription className="text-base">
-                      You are about to cast a ballot for <span className="font-bold text-foreground">{selectedCandidate?.name}</span>. This action is cryptographically sealed and cannot be undone.
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      You are about to vote for <span className="font-bold text-foreground">{election.candidates.find(c => c.id === selectedId)?.name}</span>. This action is irreversible and final. Your identity will remain anonymous.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
-                  <AlertDialogFooter className="gap-3 mt-4">
-                    <AlertDialogCancel className="h-12" disabled={voteMutation.isPending}>Change Selection</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="h-12 bg-blue-600 px-8"
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Review Selection</AlertDialogCancel>
+                    <AlertDialogAction 
+                      className="bg-blue-600 hover:bg-blue-700" 
+                      onClick={() => voteMutation.mutate(selectedId)}
                       disabled={voteMutation.isPending}
-                      onClick={(e) => { e.preventDefault(); voteMutation.mutate(selectedId); }}
                     >
-                      {voteMutation.isPending ? <RefreshCcw className="h-4 w-4 animate-spin" /> : "Confirm & Seal"}
+                      {voteMutation.isPending ? "Processing..." : "Yes, Confirm My Vote"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

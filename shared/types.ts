@@ -3,22 +3,40 @@ export interface ApiResponse<T = unknown> {
   data?: T;
   error?: string;
 }
-
-// Minimal real-world chat example types (shared by frontend and worker)
+export type UserRole = 'admin' | 'voter';
 export interface User {
   id: string;
   name: string;
+  role: UserRole;
+  district: string;
 }
-
-export interface Chat {
+export interface Candidate {
+  id: string;
+  name: string;
+  party: string;
+  bio: string;
+  photoUrl: string;
+}
+export type ElectionStatus = 'draft' | 'active' | 'closed';
+export interface Election {
   id: string;
   title: string;
+  description: string;
+  status: ElectionStatus;
+  candidates: Candidate[];
+  votedUserIds: string[]; // Decoupled from results
+  results: Record<string, number>; // candidateId -> count
+  createdAt: number;
 }
-
-export interface ChatMessage {
-  id: string;
-  chatId: string;
-  userId: string;
-  text: string;
-  ts: number; // epoch millis
+export interface VoteReceipt {
+  receiptId: string;
+  timestamp: number;
+  electionId: string;
+}
+export interface AdminStats {
+  totalVoters: number;
+  totalVotesCast: number;
+  activeElections: number;
+  turnoutPercentage: number;
+  electionSummaries: Election[];
 }
