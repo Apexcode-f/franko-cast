@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Play, CircleStop, UserPlus, Link as LinkIcon, Copy, Share2 } from 'lucide-react';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -55,8 +55,7 @@ export function AdminElections() {
       queryClient.invalidateQueries({ queryKey: ['elections'] });
       if (variables.status === 'active') {
         const url = `${window.location.origin}/public/election/${variables.id}`;
-        navigator.clipboard.writeText(url);
-        toast.success('Election live! Public link copied to clipboard.');
+        copyToClipboard(url, 'Election live! Public link copied to clipboard.');
       } else {
         toast.success('Election status updated');
       }
@@ -66,11 +65,33 @@ export function AdminElections() {
     mutationFn: (id: string) => api(`/api/elections/${id}`, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['elections'] }),
   });
-  const copyLink = (id: string) => {
+
+  const copyToClipboard = useCallback(async (text: string, successMsg: string) => {
+    try {
+      await navigator.clipboard?.writeText(text);
+      toast.success(successMsg);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      textarea.style.top = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const successful = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (successful) {
+        toast.success(successMsg);
+      } else {
+        toast.error('Failed to copy the link');
+      }
+    }
+  }, []);
+  const copyLink = useCallback((id: string) => {
     const url = `${window.location.origin}/public/election/${id}`;
-    navigator.clipboard.writeText(url);
-    toast.success('Public link copied to clipboard');
-  };
+    copyToClipboard(url, 'Public link copied to clipboard');
+  }, [copyToClipboard]);
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 lg:py-12 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -140,16 +161,27 @@ export function AdminElections() {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {election.status === 'active' && (
-                    <div className="flex items-center gap-2">
-                      <Button size="sm" variant="ghost" className="h-8 gap-2" onClick={() => copyLink(election.id)}>
-                        <Copy className="h-3 w-3" /> Copy
-                      </Button>
-                      <Button size="sm" variant="ghost" className="h-8 gap-2" onClick={() => setShareElection(election)}>
-                        <Share2 className="h-3 w-3" /> Share
-                      </Button>
-                    </div>
-                  )}
+                  {(() => {
+                    const url = `${window.location.origin}/public/election/${election.id}`;
+                    return (
+                      <div className="flex items-center gap-2">
+                        <Input 
+                          readOnly 
+                          value={url} 
+                          className="flex-1 text-xs font-mono min-w-0 px-2 py-1 h-8 bg-background border-muted data-[state=focused]:bg-accent" 
+                          title={url} 
+                        />
+                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0 shrink-0" onClick={() => copyLink(election.id)}>
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                        {election.status === 'active' && (
+                          <Button size="sm" variant="ghost" className="h-8 w-8 p-0 shrink-0" onClick={() => setShareElection(election)}>
+                            <Share2 className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </TableCell>
                 <TableCell className="text-right flex items-center justify-end gap-2">
                   {election.status === 'draft' && (
