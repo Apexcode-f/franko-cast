@@ -5,30 +5,25 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter,
-  RouterProvider,
-  Navigate
+  RouterProvider
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import '@/index.css'
-import { AuthPage } from '@/pages/AuthPage';
+import { HomePage } from '@/pages/HomePage';
 import { VoterDashboard } from '@/pages/voter/VoterDashboard';
 import { VotingBooth } from '@/pages/voter/VotingBooth';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
+import { AdminElections } from '@/pages/admin/AdminElections';
+import { AdminVoters } from '@/pages/admin/AdminVoters';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { useAuthStore } from '@/store/useAuthStore';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 const queryClient = new QueryClient();
-const ProtectedRoute = ({ children, role }: { children: React.ReactNode, role: 'admin' | 'voter' }) => {
-  const user = useAuthStore(s => s.user);
-  if (!user) return <Navigate to="/" replace />;
-  if (user.role !== role) return <Navigate to="/" replace />;
-  return <>{children}</>;
-};
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <AuthPage />,
+    element: <HomePage />,
     errorElement: <RouteErrorBoundary />,
   },
   {
@@ -44,6 +39,16 @@ const router = createBrowserRouter([
   {
     path: "/admin",
     element: <ProtectedRoute role="admin"><AppLayout><AdminDashboard /></AppLayout></ProtectedRoute>,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/admin/elections",
+    element: <ProtectedRoute role="admin"><AppLayout><AdminElections /></AppLayout></ProtectedRoute>,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/admin/voters",
+    element: <ProtectedRoute role="admin"><AppLayout><AdminVoters /></AppLayout></ProtectedRoute>,
     errorElement: <RouteErrorBoundary />,
   }
 ]);

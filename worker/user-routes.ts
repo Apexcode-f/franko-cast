@@ -2,12 +2,32 @@ import { Hono } from "hono";
 import type { Env } from './core-utils';
 import { UserEntity, ElectionEntity } from "./entities";
 import { ok, bad, notFound } from './core-utils';
+import { Election } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // ELECTIONS
   app.get('/api/elections', async (c) => {
-    await ElectionEntity.ensureSeed(c.env);
     const page = await ElectionEntity.list(c.env);
     return ok(c, page.items);
+  });
+  app.post('/api/elections', async (c) => {
+    const data = await c.req.json<Election>();
+    if (!data.title) return bad(c, 'Title is required');
+    const id = crypto.randomUUID();
+    const election = await ElectionEntity.create(c.env, { ...data, id, createdAt: Date.now() });
+    return ok(c, election);
+  });
+  app.put('/api/elections/:id', async (c) => {
+    const id = c.req.param('id');
+    const data = await c.req.json<Partial<Election>>();
+    const election = new ElectionEntity(c.env, id);
+    if (!await election.exists()) return notFound(c);
+    await election.patch(data);
+    return ok(c, await election.getState());
+  });
+  app.delete('/api/elections/:id', async (c) => {
+    const id = c.req.param('id');
+    const success = await ElectionEntity.delete(c.env, id);
+    return ok(c, { success });
   });
   app.get('/api/elections/:id', async (c) => {
     const election = new ElectionEntity(c.env, c.req.param('id'));
@@ -25,10 +45,18 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return bad(c, e.message);
     }
   });
-  // ADMIN
+  // VOTERS
+  app.get('/api/voters', async (c) => {
+    const page = await UserEntity.list(c.env);
+    return ok(c, page.items);
+  });
+  app.post('/api/voters', async (c) => {
+    const data = await c.req.json();
+    const user = await UserEntity.create(c.env, { ...data, role: 'voter' });
+    return ok(c, user);
+  });
+  // ADMIN STATS
   app.get('/api/admin/stats', async (c) => {
-    await ElectionEntity.ensureSeed(c.env);
-    await UserEntity.ensureSeed(c.env);
     const elections = await ElectionEntity.list(c.env);
     const users = await UserEntity.list(c.env);
     const totalVotes = elections.items.reduce((sum, e) => sum + e.votedUserIds.length, 0);

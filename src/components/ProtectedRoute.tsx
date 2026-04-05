@@ -6,13 +6,11 @@ interface ProtectedRouteProps {
   role: 'admin' | 'voter';
 }
 export function ProtectedRoute({ children, role }: ProtectedRouteProps) {
-  // Strict selector pattern: primitive fields only
-  const userId = useAuthStore(s => s.user?.id);
-  const userRole = useAuthStore(s => s.user?.role);
-  if (!userId) {
+  const user = useAuthStore(s => s.user);
+  if (!user) {
     return <Navigate to="/" replace />;
   }
-  if (userRole !== role) {
+  if (user.role !== role) {
     return <Navigate to="/" replace />;
   }
   return <>{children}</>;
