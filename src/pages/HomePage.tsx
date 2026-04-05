@@ -16,26 +16,26 @@ export function HomePage() {
   };
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
-      <SEO 
-        title="CivicCast Ghana - Secure Online Voting Platform"
-        description="Enterprise-grade anonymous voting for Ghana elections. Protect the integrity of the vote with phone-based verification and real-time results."
+      <SEO
+        title="FrankoCast Ghana - Secure Online Voting Platform"
+        description="Enterprise-grade anonymous voting for Ghana elections. Protect the integrity of the vote with FrankoCast phone-based verification and real-time results."
         ogImage="https://images.unsplash.com/photo-1540910419892-f0c74b0e8968?auto=format&fit=crop&q=80&w=1200"
       />
       <ThemeToggle />
-      <div className="hidden lg:flex flex-col justify-center p-12 bg-civic-dark text-white relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-center p-12 bg-brand-dark text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-mesh opacity-20" />
         <div className="relative z-10 space-y-6 max-w-xl">
           <div className="flex items-center gap-3">
-            <div className="bg-blue-600 p-2 rounded-lg">
+            <div className="bg-orange-600 p-2 rounded-lg">
               <ShieldCheck className="h-10 w-10 text-white" />
             </div>
-            <h1 className="text-3xl font-display font-bold">CivicCast Ghana</h1>
+            <h1 className="text-3xl font-display font-bold">FrankoCast Ghana</h1>
           </div>
           <h2 className="text-5xl font-display font-bold leading-tight">
-            The Future of <span className="text-blue-500">Secure</span> Ghana Elections.
+            The Future of <span className="text-orange-500">Secure</span> Ghana Elections.
           </h2>
           <p className="text-xl text-slate-300">
-            Protecting the integrity of the vote with phone-based anti-duplication and anonymous balloting.
+            Protecting the integrity of the vote with FrankoCast phone-based anti-duplication and anonymous balloting.
           </p>
         </div>
       </div>
@@ -49,7 +49,7 @@ export function HomePage() {
             <CardContent className="space-y-4">
               <Button
                 size="lg"
-                className="w-full h-16 text-lg gap-3 bg-blue-600 hover:bg-blue-700 shadow-lg transition-all hover:scale-[1.02] text-white"
+                className="w-full h-16 text-lg gap-3 bg-orange-600 hover:bg-orange-700 shadow-lg transition-all hover:scale-[1.02] text-white"
                 onClick={() => handleLogin('voter')}
               >
                 <User className="h-6 w-6" />
@@ -75,7 +75,7 @@ export function HomePage() {
             </CardContent>
           </Card>
           <p className="mt-8 text-sm text-muted-foreground">
-            © 2024 CivicCast Ghana. Multi-Factor Identity Verification via Registered Phone ID.
+            © 2024 FrankoCast Ghana. Multi-Factor Identity Verification via Registered Phone ID.
           </p>
         </div>
       </div>

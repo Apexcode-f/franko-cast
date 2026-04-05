@@ -50,7 +50,6 @@ export function VoterDashboard() {
   const { openElections, closedElections } = useMemo(() => {
     const list = elections ?? [];
     if (!user) return { openElections: [], closedElections: [] };
-    // Defensive: check targetDistrict and district existence
     const relevant = list.filter(e => {
       const eDist = e.targetDistrict ?? 'National';
       const uDist = user.district ?? '';
@@ -70,13 +69,13 @@ export function VoterDashboard() {
       <ThemeToggle />
       <header className="flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-6 p-8 bg-card/50 backdrop-blur rounded-3xl border shadow-sm">
         <div className="flex flex-col md:flex-row items-center gap-5">
-          <div className="h-16 w-16 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-lg">
+          <div className="h-16 w-16 rounded-2xl bg-orange-600 flex items-center justify-center text-white shadow-lg">
             <User className="h-8 w-8" />
           </div>
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight">{user.name}</h1>
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <Badge variant="secondary" className="bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-900/30 dark:text-blue-400">
+              <Badge variant="secondary" className="bg-orange-50 text-orange-600 border-orange-100 dark:bg-orange-900/30 dark:text-orange-400">
                 <ShieldCheck className="h-3 w-3 mr-1" /> {maskPhone(user.phone)}
               </Badge>
               <Badge variant="outline" className="uppercase tracking-wider text-[10px]">{user.district || 'Ghana National'}</Badge>
@@ -85,7 +84,7 @@ export function VoterDashboard() {
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
           {!isVerified && (
-            <Button onClick={() => setIsRegOpen(true)} className="w-full sm:w-auto h-12 px-8 bg-orange-600 hover:bg-orange-700 shadow-lg">
+            <Button onClick={() => setIsRegOpen(true)} className="w-full sm:w-auto h-12 px-8 bg-orange-600 hover:bg-orange-700 shadow-lg text-white">
               <Fingerprint className="h-4 w-4 mr-2" /> Verify Identity
             </Button>
           )}
@@ -101,16 +100,16 @@ export function VoterDashboard() {
               <ShieldCheck className="h-10 w-10" />
             </div>
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold">Authentication Required</h2>
-              <p className="text-muted-foreground">To maintain integrity, please link your Ghana phone number to access active ballots.</p>
+              <h2 className="text-2xl font-bold">FrankoCast Authentication</h2>
+              <p className="text-muted-foreground">To maintain integrity, please link your Ghana phone number to access active FrankoCast ballots.</p>
             </div>
-            <Button size="lg" className="h-14 w-full bg-orange-600" onClick={() => setIsRegOpen(true)}>Start Verification</Button>
+            <Button size="lg" className="h-14 w-full bg-orange-600 text-white" onClick={() => setIsRegOpen(true)}>Start Verification</Button>
           </div>
         </Card>
       ) : (
         <section className="space-y-6">
           <div className="flex items-center gap-3 px-2">
-            <div className="h-10 w-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center text-emerald-600">
+            <div className="h-10 w-10 rounded-xl bg-orange-100 dark:bg-orange-950/40 flex items-center justify-center text-orange-600">
               <Vote className="h-5 w-5" />
             </div>
             <h2 className="text-2xl font-bold tracking-tight">Active Ballots</h2>
@@ -127,21 +126,20 @@ export function VoterDashboard() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {displayElections.map(election => {
-                // Defensive: Ensure votedUserIds is array
                 const hasVoted = Array.isArray(election.votedUserIds) && election.votedUserIds.includes(user.id);
                 return (
                   <Card key={election.id} className={cn(
                     "overflow-hidden border-2 transition-all duration-300 rounded-3xl bg-card/50",
-                    hasVoted ? "opacity-75" : "hover:border-blue-500 hover:shadow-2xl hover:-translate-y-1"
+                    hasVoted ? "opacity-75" : "hover:border-orange-500 hover:shadow-2xl hover:-translate-y-1"
                   )}>
-                    <div className={cn("h-2 w-full", hasVoted ? "bg-emerald-500" : "bg-blue-600")} />
+                    <div className={cn("h-2 w-full", hasVoted ? "bg-emerald-500" : "bg-orange-600")} />
                     <CardHeader className="p-6 pb-2">
                       <CardTitle className="text-xl font-bold">{election.title}</CardTitle>
                       <CardDescription className="line-clamp-2 mt-2">{election.description}</CardDescription>
                     </CardHeader>
                     <CardFooter className="p-6 pt-4">
                       <Button
-                        className={cn("w-full h-14 text-lg font-bold rounded-2xl", hasVoted ? "bg-secondary text-secondary-foreground" : "bg-blue-600")}
+                        className={cn("w-full h-14 text-lg font-bold rounded-2xl", hasVoted ? "bg-secondary text-secondary-foreground" : "bg-orange-600 text-white")}
                         disabled={hasVoted}
                         onClick={() => navigate(`/voter/election/${election.id}`)}
                       >
@@ -155,73 +153,9 @@ export function VoterDashboard() {
           )}
         </section>
       )}
-      {isVerified && closedElections.length > 0 && (
-        <section className="space-y-6 pt-12 border-t">
-          <div className="flex items-center gap-3">
-            <Trophy className="h-7 w-7 text-orange-600" />
-            <h2 className="text-2xl font-bold">Past Outcomes</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {closedElections.map(election => (
-              <Card key={election.id} className="rounded-3xl border-none shadow-sm bg-card/50">
-                <CardHeader>
-                  <CardTitle className="text-lg">{election.title}</CardTitle>
-                  <CardDescription>Official counts are now certified.</CardDescription>
-                </CardHeader>
-                <CardFooter>
-                  <Button variant="outline" className="w-full h-12 rounded-2xl" onClick={() => navigate(`/voter/results/${election.id}`)}>
-                    View Certification
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
-      {/* Verification Modal */}
-      <Dialog open={isRegOpen} onOpenChange={setIsRegOpen}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={(e) => {
-            e.preventDefault();
-            const fd = new FormData(e.currentTarget);
-            registerMutation.mutate({ 
-              name: fd.get('name') as string, 
-              district: fd.get('district') as string, 
-              phone: `+233${phoneVal}` 
-            });
-          }} className="space-y-6">
-            <DialogHeader>
-              <DialogTitle>Voter Verification</DialogTitle>
-              <DialogDescription>Link your identity to your mobile number for secure balloting.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>Full Name</Label>
-                <Input name="name" defaultValue={user.name} required className="h-12" />
-              </div>
-              <div className="space-y-2">
-                <Label>Electoral District</Label>
-                <Input name="district" placeholder="e.g. Accra Central" required className="h-12" />
-              </div>
-              <div className="space-y-2">
-                <Label>Phone Number (+233)</Label>
-                <Input
-                  value={phoneVal}
-                  onChange={(e) => setPhoneVal(e.target.value.replace(/\D/g, '').slice(0, 9))}
-                  placeholder="20 123 4567"
-                  className="h-12 font-mono text-lg"
-                  required
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit" className="w-full h-14 text-lg bg-blue-600" disabled={registerMutation.isPending || phoneVal.length !== 9}>
-                {registerMutation.isPending ? "Validating..." : "Confirm Identity"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <footer className="pt-12 text-center text-xs text-muted-foreground border-t border-dashed">
+        <p>© 2024 FrankoCast Ghana. Secure, Decentralized Election Infrastructure.</p>
+      </footer>
     </div>
   );
 }

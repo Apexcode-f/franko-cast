@@ -35,14 +35,13 @@ export function ElectionResults() {
   }, [election]);
   const winner = useMemo(() => {
     if (totalVotes === 0 || chartData.length === 0) return null;
-    // Check for a tie
     if (chartData.length > 1 && chartData[0].votes === chartData[1].votes) return null;
     return chartData[0];
   }, [chartData, totalVotes]);
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <RefreshCw className="h-8 w-8 animate-spin text-blue-500" />
+        <RefreshCw className="h-8 w-8 animate-spin text-orange-500" />
         <p className="font-display font-medium text-muted-foreground">Verifying Electoral Results...</p>
       </div>
     );
@@ -53,27 +52,19 @@ export function ElectionResults() {
         <AlertCircle className="h-16 w-16 text-destructive opacity-50" />
         <div className="space-y-2">
           <h2 className="text-2xl font-bold">Results Unavailable</h2>
-          <p className="text-muted-foreground max-w-md">The electoral results for this session could not be retrieved or the election ID is invalid.</p>
+          <p className="text-muted-foreground max-w-md">The electoral results for this session could not be retrieved from the FrankoCast registry.</p>
         </div>
         <Button onClick={() => navigate('/voter')} variant="outline">Return to Dashboard</Button>
       </div>
     );
   }
-  const COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-  const safeDate = (ts: number) => {
-    try {
-      const d = new Date(ts);
-      return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
-    } catch {
-      return new Date().toISOString();
-    }
-  };
+  const COLORS = ['#f97316', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
   const electionSchema = {
     "@context": "https://schema.org",
     "@type": "ElectionEvent",
     "name": election.title,
     "description": election.description,
-    "startDate": safeDate(election.createdAt),
+    "startDate": new Date(election.createdAt).toISOString(),
     "location": {
       "@type": "Place",
       "name": election.targetDistrict || "National"
@@ -83,8 +74,8 @@ export function ElectionResults() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SEO
-        title={`${election.title} | Verified Results`}
-        description={`View official tally for ${election.title}. Data sealed via phone identity.`}
+        title={`${election.title} | FrankoCast Verified Results`}
+        description={`View official tally for ${election.title}. Data sealed via FrankoCast phone identity.`}
         ogImage="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200"
         jsonLd={electionSchema}
       />
@@ -95,7 +86,7 @@ export function ElectionResults() {
         <header className="space-y-4">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div className="space-y-1">
-              <Badge variant="outline" className="mb-2 uppercase tracking-widest font-bold text-blue-600 border-blue-200 bg-blue-50 dark:bg-blue-950/20">
+              <Badge variant="outline" className="mb-2 uppercase tracking-widest font-bold text-orange-600 border-orange-200 bg-orange-50 dark:bg-orange-950/20">
                 Official Certification
               </Badge>
               <h1 className="text-4xl font-display font-bold tracking-tight">{election.title}</h1>
@@ -106,7 +97,7 @@ export function ElectionResults() {
                 <ShieldCheck className="h-6 w-6 text-emerald-500" />
                 <div>
                   <p className="text-xs font-bold text-emerald-600 uppercase">Immutable Tally</p>
-                  <p className="text-sm font-medium">Identity Sealed</p>
+                  <p className="text-sm font-medium">FrankoCast Sealed</p>
                 </div>
               </div>
             </Card>
@@ -116,7 +107,7 @@ export function ElectionResults() {
           <Card className="lg:col-span-2 shadow-soft border-none bg-card/50 backdrop-blur min-h-[450px]">
             <CardHeader>
               <CardTitle>Vote Distribution</CardTitle>
-              <CardDescription>Verified counts per candidate</CardDescription>
+              <CardDescription>Verified FrankoCast counts per candidate</CardDescription>
             </CardHeader>
             <CardContent className="h-[350px] pr-8">
               {totalVotes > 0 ? (
@@ -124,12 +115,12 @@ export function ElectionResults() {
                   <BarChart data={chartData} layout="vertical" margin={{ left: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} opacity={0.05} />
                     <XAxis type="number" hide />
-                    <YAxis 
-                      dataKey="name" 
-                      type="category" 
-                      width={100} 
-                      fontSize={11} 
-                      tickLine={false} 
+                    <YAxis
+                      dataKey="name"
+                      type="category"
+                      width={100}
+                      fontSize={11}
+                      tickLine={false}
                       axisLine={false}
                       tick={{ fill: 'hsl(var(--foreground))' }}
                     />
@@ -147,14 +138,14 @@ export function ElectionResults() {
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-4 opacity-40">
                   <Info className="h-12 w-12" />
-                  <p className="text-lg font-medium">No participation data for this election.</p>
+                  <p className="text-lg font-medium">No participation data in the FrankoCast ledger.</p>
                 </div>
               )}
             </CardContent>
           </Card>
           <div className="space-y-6">
             {winner ? (
-              <Card className="bg-primary text-primary-foreground border-none overflow-hidden relative shadow-glow">
+              <Card className="bg-orange-600 text-white border-none overflow-hidden relative shadow-glow">
                 <div className="absolute top-[-20px] right-[-20px] opacity-10 rotate-12">
                   <Trophy size={160} />
                 </div>
@@ -170,43 +161,11 @@ export function ElectionResults() {
                     <p className="text-4xl font-display font-bold">
                       {((winner.votes / totalVotes) * 100).toFixed(1)}%
                     </p>
-                    <p className="text-[10px] opacity-70 uppercase tracking-widest mt-1 font-bold">Electoral Mandate</p>
+                    <p className="text-[10px] opacity-70 uppercase tracking-widest mt-1 font-bold">FrankoCast Mandate</p>
                   </div>
                 </CardContent>
               </Card>
-            ) : (
-              <Card className="bg-muted/50 border-dashed border-2">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-muted-foreground">
-                    <AlertCircle className="h-5 w-5" /> 
-                    {totalVotes === 0 ? "No Participation" : "Inconclusive Result"}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {totalVotes === 0 
-                      ? "This election concluded with no ballots cast. No winner could be certified." 
-                      : "This election resulted in a tie or insufficient lead. A manual review or runoff may be required."}
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-            <div className="grid gap-4">
-              <Card className="flex items-center gap-4 p-5 border-none shadow-soft bg-card/50 backdrop-blur">
-                <div className="bg-blue-100 dark:bg-blue-900/20 p-3 rounded-xl"><Users className="h-5 w-5 text-blue-600" /></div>
-                <div>
-                  <p className="text-2xl font-bold leading-none">{totalVotes}</p>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mt-1">Total Ballots Cast</p>
-                </div>
-              </Card>
-              <Card className="flex items-center gap-4 p-5 border-none shadow-soft bg-card/50 backdrop-blur">
-                <div className="bg-orange-100 dark:bg-orange-900/20 p-3 rounded-xl"><Calendar className="h-5 w-5 text-orange-600" /></div>
-                <div>
-                  <p className="text-sm font-bold leading-none">{new Date(election.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mt-1">Election Date</p>
-                </div>
-              </Card>
-            </div>
+            ) : null}
           </div>
         </div>
       </div>

@@ -22,21 +22,21 @@ export function AuthPage() {
       <SEO title="Secure Registry Portal" />
       <ThemeToggle />
       {/* Branding Section - Top on Mobile, Left on Desktop */}
-      <div className="flex-1 lg:flex flex-col justify-center p-8 sm:p-12 md:p-16 lg:p-20 bg-civic-dark text-white relative overflow-hidden">
+      <div className="flex-1 lg:flex flex-col justify-center p-8 sm:p-12 md:p-16 lg:p-20 bg-brand-dark text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-mesh opacity-20" />
         <div className="relative z-10 space-y-6 max-w-xl">
           <div className="flex items-center gap-4">
-            <div className="h-14 w-14 rounded-2xl bg-blue-600 flex items-center justify-center shadow-lg">
+            <div className="h-14 w-14 rounded-2xl bg-orange-600 flex items-center justify-center shadow-lg">
               <ShieldCheck className="h-10 w-10" />
             </div>
-            <h1 className="text-3xl font-display font-bold tracking-tight">CivicCast</h1>
+            <h1 className="text-3xl font-display font-bold tracking-tight">FrankoCast</h1>
           </div>
           <div className="space-y-4">
             <h2 className="text-4xl sm:text-5xl md:text-6xl font-display font-bold leading-[1.1]">
-              Secure. <span className="text-blue-500">Ghana.</span> Elections.
+              Secure. <span className="text-orange-500">Ghana.</span> Elections.
             </h2>
             <p className="text-lg sm:text-xl text-slate-400 font-medium">
-              Enterprise-grade electoral integrity powered by verifiable phone identities.
+              Enterprise-grade electoral integrity powered by FrankoCast verifiable phone identities.
             </p>
           </div>
         </div>
@@ -46,12 +46,12 @@ export function AuthPage() {
         <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur rounded-3xl overflow-hidden">
           <CardHeader className="text-center space-y-3 pb-8 pt-10">
             <CardTitle className="text-3xl font-bold tracking-tight">Identity Portal</CardTitle>
-            <CardDescription className="text-base">Verify your role to access the platform</CardDescription>
+            <CardDescription className="text-base">Verify your role to access FrankoCast</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 pb-12">
             <Button
               size="lg"
-              className="w-full h-16 text-lg sm:text-xl gap-4 bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-500/10 rounded-2xl transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="w-full h-16 text-lg sm:text-xl gap-4 bg-orange-600 hover:bg-orange-700 shadow-xl shadow-orange-500/10 rounded-2xl transition-all hover:scale-[1.02] active:scale-[0.98] text-white"
               onClick={() => handleLogin('voter')}
             >
               <User className="h-6 w-6" /> Verified Login

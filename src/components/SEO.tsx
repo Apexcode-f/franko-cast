@@ -11,24 +11,24 @@ interface SEOProps {
 }
 export function SEO({
   title,
-  description = "Enterprise-grade anonymous voting for Ghana elections. Protect the integrity of the vote with phone-based verification and real-time results.",
+  description = "Enterprise-grade anonymous voting for Ghana elections. Protect the integrity of the vote with FrankoCast phone-based verification and real-time results.",
   ogImage = "https://images.unsplash.com/photo-1540910419892-f0c74b0e8968?auto=format&fit=crop&q=80&w=1200",
   ogType = 'website',
   canonical,
   noindex = false,
   jsonLd
 }: SEOProps) {
-  const siteTitle = title ? `${title} | CivicCast Ghana` : 'CivicCast Ghana - Secure Online Voting';
+  const siteTitle = title ? `${title} | FrankoCast Ghana` : 'FrankoCast Ghana - Secure Online Voting';
   const url = typeof window !== 'undefined' ? window.location.href : '';
   return (
     <Helmet>
       {/* Standard Meta Tags */}
       <title>{siteTitle}</title>
       <meta name="description" content={description} />
-      <meta name="keywords" content="ghana election voting secure phone verification anonymous civiccast electoral roll" />
+      <meta name="keywords" content="ghana election voting secure phone verification anonymous frankocast electoral roll" />
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta name="theme-color" content="#2563eb" />
+      <meta name="theme-color" content="#f97316" />
       {/* Search Engine Directives */}
       {noindex && <meta name="robots" content="noindex, nofollow" />}
       {!noindex && <meta name="robots" content="index, follow" />}

@@ -24,11 +24,11 @@ export function AppSidebar(): JSX.Element {
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-3 px-3 py-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-bold leading-none">CivicCast</span>
+            <span className="text-sm font-bold leading-none">FrankoCast</span>
             <span className="text-xs text-muted-foreground">Admin Portal</span>
           </div>
         </div>

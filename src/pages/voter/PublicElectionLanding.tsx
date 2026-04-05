@@ -27,7 +27,7 @@ export function PublicElectionLanding() {
       api<User>('/api/voters', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: (user) => {
       login(user);
-      toast.success('Identity verified via phone registry');
+      toast.success('Identity verified via FrankoCast phone registry');
       navigate(`/voter?focus=${id}`);
     }
   });
@@ -39,34 +39,34 @@ export function PublicElectionLanding() {
     if (phoneVal.length !== 9) return toast.error('Enter 9 digits');
     registerMutation.mutate({ name, district, phone: `+233${phoneVal}` });
   };
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center">Opening Secure Portal...</div>;
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center">Opening FrankoCast Portal...</div>;
   if (!election || election.status !== 'active') return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background">
       <Card className="max-w-md w-full border-dashed text-center p-6 space-y-6">
         <CardTitle>Session Unavailable</CardTitle>
-        <p className="text-muted-foreground">This election is not currently open for public balloting.</p>
+        <p className="text-muted-foreground">This FrankoCast election is not currently open for public balloting.</p>
         <Button className="w-full h-12" onClick={() => navigate('/')}>Return to Main Portal</Button>
       </Card>
     </div>
   );
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <SEO title={`Join ${election.title}`} />
+      <SEO title={`Join ${election.title} | FrankoCast`} />
       <div className="min-h-screen flex flex-col items-center justify-center py-12 md:py-20">
         <div className="mb-10 text-center space-y-3 px-4">
-          <div className="h-16 w-16 bg-blue-600 rounded-2xl flex items-center justify-center text-white mx-auto shadow-xl">
+          <div className="h-16 w-16 bg-orange-600 rounded-2xl flex items-center justify-center text-white mx-auto shadow-xl">
             <ShieldCheck className="h-10 w-10" />
           </div>
-          <h1 className="text-3xl sm:text-4xl font-display font-bold">Voter Verification</h1>
-          <p className="text-muted-foreground">Public Onboarding for <span className="text-blue-600 font-bold">{election.title}</span></p>
+          <h1 className="text-3xl sm:text-4xl font-display font-bold">FrankoCast Voter Verification</h1>
+          <p className="text-muted-foreground">Public Onboarding for <span className="text-orange-600 font-bold">{election.title}</span></p>
         </div>
         <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur rounded-3xl overflow-hidden">
           <form onSubmit={handleSubmit}>
             <CardHeader className="bg-muted/30 pb-8">
               <CardTitle className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-blue-600" /> Identity Check
+                <UserPlus className="h-5 w-5 text-orange-600" /> Identity Check
               </CardTitle>
-              <CardDescription>Anti-duplication logic verified via Ghana mobile ID.</CardDescription>
+              <CardDescription>Anti-duplication logic verified via FrankoCast Ghana mobile ID.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
               <div className="space-y-3">
@@ -101,11 +101,11 @@ export function PublicElectionLanding() {
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-4 pb-8 pt-4">
-              <Button type="submit" className="w-full h-16 text-xl bg-blue-600 shadow-xl rounded-2xl" disabled={registerMutation.isPending}>
+              <Button type="submit" className="w-full h-16 text-xl bg-orange-600 text-white shadow-xl rounded-2xl" disabled={registerMutation.isPending}>
                 {registerMutation.isPending ? <Loader2 className="h-6 w-6 animate-spin" /> : "Verify & Vote"}
               </Button>
               <p className="text-center text-xs text-muted-foreground px-4">
-                One phone number allows one unique ballot. Registration information is used solely for verification.
+                Powered by FrankoCast. Registration information is used solely for verification.
               </p>
             </CardFooter>
           </form>
