@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useAuthStore, MOCK_ADMIN, MOCK_VOTER } from '@/store/useAuthStore';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { SEO } from '@/components/SEO';
 export function HomePage() {
   const navigate = useNavigate();
   const login = useAuthStore(s => s.login);
@@ -15,6 +16,11 @@ export function HomePage() {
   };
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
+      <SEO 
+        title="CivicCast Ghana - Secure Online Voting Platform"
+        description="Enterprise-grade anonymous voting for Ghana elections. Protect the integrity of the vote with phone-based verification and real-time results."
+        ogImage="https://images.unsplash.com/photo-1540910419892-f0c74b0e8968?auto=format&fit=crop&q=80&w=1200"
+      />
       <ThemeToggle />
       <div className="hidden lg:flex flex-col justify-center p-12 bg-civic-dark text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-mesh opacity-20" />
@@ -34,42 +40,44 @@ export function HomePage() {
         </div>
       </div>
       <div className="flex flex-col items-center justify-center p-8 bg-background">
-        <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur">
-          <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold text-foreground">Registry Portal</CardTitle>
-            <CardDescription className="text-muted-foreground">Verify your identity to proceed</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Button
-              size="lg"
-              className="w-full h-16 text-lg gap-3 bg-blue-600 hover:bg-blue-700 shadow-lg transition-all hover:scale-[1.02] text-white"
-              onClick={() => handleLogin('voter')}
-            >
-              <User className="h-6 w-6" />
-              Enter Voter Portal
-            </Button>
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-input" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center">
+          <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur">
+            <CardHeader className="text-center space-y-2">
+              <CardTitle className="text-3xl font-bold text-foreground">Registry Portal</CardTitle>
+              <CardDescription className="text-muted-foreground">Verify your identity to proceed</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button
+                size="lg"
+                className="w-full h-16 text-lg gap-3 bg-blue-600 hover:bg-blue-700 shadow-lg transition-all hover:scale-[1.02] text-white"
+                onClick={() => handleLogin('voter')}
+              >
+                <User className="h-6 w-6" />
+                Enter Voter Portal
+              </Button>
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-input" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">Official Access</span>
+                </div>
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Official Access</span>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full h-16 text-lg gap-3 border-2 transition-all hover:scale-[1.02] bg-secondary text-secondary-foreground"
-              onClick={() => handleLogin('admin')}
-            >
-              <ShieldAlert className="h-6 w-6" />
-              Admin Command Center
-            </Button>
-          </CardContent>
-        </Card>
-        <p className="mt-8 text-sm text-muted-foreground">
-          © 2024 CivicCast Ghana. Multi-Factor Identity Verification via Registered Phone ID.
-        </p>
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full h-16 text-lg gap-3 border-2 transition-all hover:scale-[1.02] bg-secondary text-secondary-foreground"
+                onClick={() => handleLogin('admin')}
+              >
+                <ShieldAlert className="h-6 w-6" />
+                Admin Command Center
+              </Button>
+            </CardContent>
+          </Card>
+          <p className="mt-8 text-sm text-muted-foreground">
+            © 2024 CivicCast Ghana. Multi-Factor Identity Verification via Registered Phone ID.
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, User } from '@shared/types';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { SEO } from '@/components/SEO';
 export function PublicElectionLanding() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -37,7 +38,6 @@ export function PublicElectionLanding() {
     }
   });
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Basic mask: keep numbers only, max 9 after prefix
     const val = e.target.value.replace(/\D/g, '');
     if (val.length <= 9) {
       setPhoneVal(val);
@@ -58,6 +58,7 @@ export function PublicElectionLanding() {
   if (!election || election.status !== 'active') {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+        <SEO title="Election Unavailable" noindex />
         <Card className="max-w-md w-full border-dashed">
           <CardHeader className="text-center">
             <CardTitle>Election Unavailable</CardTitle>
@@ -72,6 +73,11 @@ export function PublicElectionLanding() {
   }
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <SEO 
+        title={`Voter Registration: ${election.title}`}
+        description={`Join the voting process for ${election.title}. Verify your Ghana phone number to cast your anonymous ballot securely.`}
+        ogImage="https://images.unsplash.com/photo-1540910419892-f0c74b0e8968?auto=format&fit=crop&q=80&w=1200"
+      />
       <div className="min-h-screen flex flex-col items-center justify-center py-12">
         <div className="mb-8 text-center space-y-2 animate-fade-in">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 mb-4">
@@ -114,13 +120,13 @@ export function PublicElectionLanding() {
                   </div>
                   <div className="relative flex-1">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                      id="phone" 
+                    <Input
+                      id="phone"
                       value={phoneVal}
                       onChange={handlePhoneChange}
-                      placeholder="20 123 4567" 
+                      placeholder="20 123 4567"
                       className={cn("pl-10 font-mono tracking-widest", phoneVal.length === 9 && "border-blue-500")}
-                      required 
+                      required
                     />
                   </div>
                 </div>

@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, VoteReceipt } from '@shared/types';
 import { cn } from '@/lib/utils';
+import { SEO } from '@/components/SEO';
 export function VotingBooth() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -34,6 +35,7 @@ export function VotingBooth() {
   if (voteMutation.isSuccess) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-emerald-50 dark:bg-emerald-950/20">
+        <SEO title={`Vote Recorded | ${election.title}`} noindex />
         <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="max-w-lg w-full">
           <Card className="border-2 border-emerald-500/50 shadow-2xl text-center p-12 space-y-8 bg-card/50 backdrop-blur">
             <div className="mx-auto w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center shadow-emerald-500/20 shadow-xl">
@@ -56,34 +58,13 @@ export function VotingBooth() {
       </div>
     );
   }
-
-  if (voteMutation.isError) {
-    return (
-      <motion.div 
-        initial={{ scale: 0.9, opacity: 0 }} 
-        animate={{ scale: 1, opacity: 1 }} 
-        className="min-h-screen flex items-center justify-center p-6 bg-red-50 dark:bg-red-950/20"
-      >
-        <Card className="max-w-lg w-full border-2 border-red-500/50 shadow-2xl text-center p-12 space-y-8 bg-card/50 backdrop-blur">
-          <div className="mx-auto w-20 h-20 bg-red-500 rounded-full flex items-center justify-center shadow-red-500/20 shadow-xl">
-            <AlertCircle className="h-10 w-10 text-white" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold text-destructive">Vote Failed</h1>
-            <p className="text-muted-foreground">There was an error submitting your vote. Please try again.</p>
-          </div>
-          <Button 
-            className="w-full bg-red-600 hover:bg-red-700" 
-            onClick={() => { voteMutation.reset(); setSelectedId(null); }}
-          >
-            Clear & Retry
-          </Button>
-        </Card>
-      </motion.div>
-    );
-  }
   return (
     <div className="max-w-5xl mx-auto px-4 py-12">
+      <SEO 
+        title={`Vote in ${election.title}`} 
+        description={`Cast your official ballot for ${election.title}. Verified, anonymous, and cryptographically secured.`}
+        ogImage="https://images.unsplash.com/photo-1582139329536-e7284fece509?auto=format&fit=crop&q=80&w=1200"
+      />
       <div className="flex items-center gap-4 mb-10">
         <Button variant="ghost" size="icon" onClick={() => navigate('/voter')}><ArrowLeft /></Button>
         <div>
@@ -93,7 +74,7 @@ export function VotingBooth() {
       </div>
       <div className="grid md:grid-cols-2 gap-8 mb-24">
         {election.candidates.map((candidate) => (
-          <motion.div 
+          <motion.div
             key={candidate.id}
             whileHover={{ y: -4 }}
             className="cursor-pointer"
@@ -104,15 +85,15 @@ export function VotingBooth() {
               selectedId === candidate.id ? "border-blue-500 ring-2 ring-blue-500/20" : "hover:border-blue-300"
             )}>
               <div className="aspect-[16/9] overflow-hidden">
-                <img 
-                  src={candidate.photoUrl} 
-                  alt={candidate.name} 
-                  className="w-full h-full object-cover grayscale-[0.5] hover:grayscale-0 transition-all duration-500" 
-                  onError={(e) => { 
-                    const target = e.currentTarget; 
-                    const name = candidate.name; 
-                    target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Candidate')}&size=400&background=6B7280&color=fff`; 
-                  }} 
+                <img
+                  src={candidate.photoUrl}
+                  alt={candidate.name}
+                  className="w-full h-full object-cover grayscale-[0.5] hover:grayscale-0 transition-all duration-500"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    const name = candidate.name;
+                    target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Candidate')}&size=400&background=6B7280&color=fff`;
+                  }}
                 />
               </div>
               <CardContent className="p-6">
@@ -133,10 +114,10 @@ export function VotingBooth() {
       </div>
       <AnimatePresence>
         {selectedId && (
-          <motion.div 
-            initial={{ y: 100 }} 
-            animate={{ y: 0 }} 
-            exit={{ y: 100 }} 
+          <motion.div
+            initial={{ y: 100 }}
+            animate={{ y: 0 }}
+            exit={{ y: 100 }}
             className="fixed bottom-0 left-0 right-0 p-6 bg-background/80 backdrop-blur-md border-t z-50"
           >
             <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
@@ -160,8 +141,8 @@ export function VotingBooth() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Review Selection</AlertDialogCancel>
-                    <AlertDialogAction 
-                      className="bg-blue-600 hover:bg-blue-700" 
+                    <AlertDialogAction
+                      className="bg-blue-600 hover:bg-blue-700"
                       onClick={() => voteMutation.mutate(selectedId)}
                       disabled={voteMutation.isPending}
                     >

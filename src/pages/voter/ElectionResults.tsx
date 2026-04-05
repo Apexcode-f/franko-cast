@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Election } from '@shared/types';
+import { SEO } from '@/components/SEO';
 export function ElectionResults() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -27,6 +28,18 @@ export function ElectionResults() {
   })).sort((a, b) => b.votes - a.votes);
   const winner = totalVotes > 0 && chartData.length > 0 ? chartData[0] : null;
   const COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+  const electionSchema = {
+    "@context": "https://schema.org",
+    "@type": "ElectionEvent",
+    "name": election.title,
+    "description": election.description,
+    "startDate": new Date(election.createdAt).toISOString(),
+    "location": {
+      "@type": "Place",
+      "name": election.targetDistrict
+    },
+    "verified": "true"
+  };
   if (candidates.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-24 text-center space-y-6">
@@ -39,6 +52,12 @@ export function ElectionResults() {
   }
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <SEO 
+        title={`${election.title} Official Results`}
+        description={`View the verified final tally and turnout metrics for ${election.title}. Data sealed and verified via phone-based identity.`}
+        ogImage="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200"
+        jsonLd={electionSchema}
+      />
       <div className="py-8 md:py-12 space-y-8 animate-fade-in">
         <Button variant="ghost" className="gap-2 hover:bg-accent" onClick={() => navigate('/voter')}>
           <ArrowLeft className="h-4 w-4" /> Back to Dashboard

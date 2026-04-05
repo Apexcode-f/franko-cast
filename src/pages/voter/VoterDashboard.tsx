@@ -11,6 +11,7 @@ import type { Election } from '@shared/types';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { SEO } from '@/components/SEO';
 export function VoterDashboard() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,7 +27,6 @@ export function VoterDashboard() {
     navigate('/');
     return null;
   }
-  // Ghana Locale Formatting - Simplified to avoid build breaks with specific locale exports
   const formatGhanaDate = (ts: number) => {
     try {
       return format(new Date(ts), 'do MMMM yyyy');
@@ -48,6 +48,11 @@ export function VoterDashboard() {
   const displayElections = focusId ? openElections.filter(e => e.id === focusId) : openElections;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <SEO 
+        title="Your Voter Dashboard"
+        description="Access your eligible elections and cast your vote securely using your verified Ghana phone identity."
+        ogImage="https://images.unsplash.com/photo-1577563908411-5077b6dc7624?auto=format&fit=crop&q=80&w=1200"
+      />
       <ThemeToggle />
       <div className="py-8 md:py-12 space-y-12 animate-fade-in">
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 p-6 bg-card/30 backdrop-blur rounded-2xl border border-border/50">

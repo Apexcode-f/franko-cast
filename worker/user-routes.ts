@@ -67,16 +67,15 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/api/voters', async (c) => {
     const data = await c.req.json<User>();
     if (!data.phone) return bad(c, 'Phone number is required for verification');
-    // Primary ID is the phone number for global anti-dupe
     const phoneId = data.phone.trim();
     const existingVoter = new UserEntity(c.env, phoneId);
     if (await existingVoter.exists()) {
       return bad(c, 'This phone number is already registered in the electoral roll');
     }
-    const user = await UserEntity.create(c.env, { 
-      ...data, 
+    const user = await UserEntity.create(c.env, {
+      ...data,
       id: phoneId,
-      role: 'voter' 
+      role: 'voter'
     });
     return ok(c, user);
   });
@@ -93,5 +92,41 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       turnoutPercentage: users.items.length > 0 ? (totalVotes / users.items.length) * 100 : 0,
       electionSummaries: elections.items
     });
+  });
+  // SEO: ROBOTS.TXT
+  app.get('/robots.txt', (c) => {
+    const body = [
+      'User-agent: *',
+      'Allow: /',
+      'Allow: /voter/',
+      'Allow: /public/',
+      'Disallow: /admin/',
+      '',
+      `Sitemap: ${new URL(c.req.url).origin}/sitemap.xml`
+    ].join('\n');
+    return c.text(body);
+  });
+  // SEO: SITEMAP.XML
+  app.get('/sitemap.xml', async (c) => {
+    const origin = new URL(c.req.url).origin;
+    const elections = await ElectionEntity.list(c.env);
+    const activeElections = elections.items.filter(e => e.status === 'active');
+    const urls = [
+      { loc: origin, priority: '1.0' },
+      { loc: `${origin}/voter`, priority: '0.8' },
+      ...activeElections.map(e => ({
+        loc: `${origin}/public/election/${e.id}`,
+        priority: '0.9'
+      }))
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(u => `  <url>
+    <loc>${u.loc}</loc>
+    <priority>${u.priority}</priority>
+    <changefreq>daily</changefreq>
+  </url>`).join('\n')}
+</urlset>`;
+    return c.body(xml, 200, { 'Content-Type': 'application/xml' });
   });
 }

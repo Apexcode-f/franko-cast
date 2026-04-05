@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Users, Gavel, MousePointer2, Percent, AlertCircle } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { SEO } from '@/components/SEO';
 import type { AdminStats } from '@shared/types';
 export function AdminDashboard() {
   const { data: stats, isLoading } = useQuery({
@@ -23,6 +24,7 @@ export function AdminDashboard() {
   const turnout = stats.totalVoters > 0 ? (stats.totalVotesCast / stats.totalVoters) * 100 : 0;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in">
+      <SEO title="Admin Command Center" noindex />
       <div className="space-y-1">
         <h1 className="text-3xl font-display font-bold tracking-tight">Admin Command Center</h1>
         <p className="text-muted-foreground text-lg">Real-time election oversight and engagement analytics.</p>
