@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, User as UserType } from '@shared/types';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { SEO } from '@/components/SEO';
 import { toast } from 'sonner';
@@ -43,20 +43,22 @@ export function VoterDashboard() {
     onError: (err: any) => toast.error(err.message || 'Registration failed')
   });
   const maskPhone = (phone?: string) => {
-    if (!phone || phone.trim() === '') return 'Unverified Identity';
+    if (!phone || typeof phone !== 'string' || phone.trim() === '') return 'Unverified Identity';
+    const trimmed = phone.trim();
     try {
-      const clean = phone.replace(/\+/g, '');
-      if (clean.length < 7) return phone;
-      const start = phone.startsWith('+') ? 4 : 3;
-      return `${phone.substring(0, start)} ******${phone.slice(-3)}`;
+      const clean = trimmed.replace(/\+/g, '');
+      if (clean.length < 7) return trimmed;
+      const start = trimmed.startsWith('+') ? 4 : 3;
+      return `${trimmed.substring(0, start)} ******${trimmed.slice(-3)}`;
     } catch {
       return 'Verified Identity';
     }
   };
   const { openElections, closedElections } = useMemo(() => {
-    if (!elections || !user) return { openElections: [], closedElections: [] };
-    const relevant = elections.filter(e =>
-      e.targetDistrict === 'National' || e.targetDistrict === user.district
+    const list = elections ?? [];
+    if (!user) return { openElections: [], closedElections: [] };
+    const relevant = list.filter(e =>
+      e.targetDistrict === 'National' || e.targetDistrict === (user.district || 'National')
     );
     return {
       openElections: relevant.filter(e => e.status === 'active'),
@@ -69,7 +71,12 @@ export function VoterDashboard() {
   if (!user) {
     return null;
   }
-  const isVerified = !!user.phone && user.phone !== '';
+  const isVerified = !!user.phone && user.phone.trim() !== '';
+  const formatElectionDate = (ts: number | undefined) => {
+    if (!ts) return 'Recent';
+    const date = new Date(ts);
+    return isValid(date) ? format(date, 'MMM yyyy') : 'Recent';
+  };
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SEO title="Voter Dashboard" description="Securely cast your vote and view results." />
@@ -81,7 +88,7 @@ export function VoterDashboard() {
               <User className="h-7 w-7" />
             </div>
             <div className="space-y-1">
-              <h1 className="text-2xl md:text-3xl font-display font-bold tracking-tight">{user.name}</h1>
+              <h1 className="text-2xl md:text-3xl font-display font-bold tracking-tight">{user.name || 'Anonymous Voter'}</h1>
               <div className="flex flex-wrap items-center gap-2">
                 <div className={cn(
                   "flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border",
@@ -91,9 +98,9 @@ export function VoterDashboard() {
                 )}>
                   <ShieldCheck className="h-3 w-3" /> {maskPhone(user.phone)}
                 </div>
-                {user.district && (
-                  <Badge variant="secondary" className="uppercase tracking-widest text-[9px] font-bold py-0.5">{user.district}</Badge>
-                )}
+                <Badge variant="secondary" className="uppercase tracking-widest text-[9px] font-bold py-0.5">
+                  {user.district || 'Unassigned'}
+                </Badge>
               </div>
             </div>
           </div>
@@ -188,12 +195,12 @@ export function VoterDashboard() {
             ) : openElections.length === 0 ? (
               <Card className="bg-muted/10 border-dashed border-2 py-20 text-center rounded-3xl">
                 <Info className="h-12 w-12 text-muted-foreground/60 mx-auto mb-4" />
-                <p className="text-muted-foreground font-medium text-lg">No active elections currently match your district ({user.district}).</p>
+                <p className="text-muted-foreground font-medium text-lg">No active elections currently match your district ({user.district || 'National'}).</p>
               </Card>
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {displayElections.map(election => {
-                  const hasVoted = election.votedUserIds.includes(user.id);
+                  const hasVoted = Array.isArray(election.votedUserIds) && election.votedUserIds.includes(user.id);
                   return (
                     <Card key={election.id} className={cn(
                       "group overflow-hidden border-2 transition-all duration-300 rounded-3xl bg-card/50",
@@ -201,8 +208,8 @@ export function VoterDashboard() {
                     )}>
                       <div className={cn("h-2 w-full", hasVoted ? "bg-emerald-500" : "bg-blue-600")} />
                       <CardHeader>
-                        <CardTitle className="text-xl font-bold leading-snug">{election.title}</CardTitle>
-                        <CardDescription className="line-clamp-2 mt-2">{election.description}</CardDescription>
+                        <CardTitle className="text-xl font-bold leading-snug">{election.title || 'Unnamed Election'}</CardTitle>
+                        <CardDescription className="line-clamp-2 mt-2">{election.description || 'No description provided.'}</CardDescription>
                       </CardHeader>
                       <CardFooter>
                         <Button
@@ -230,8 +237,8 @@ export function VoterDashboard() {
               {closedElections.map(election => (
                 <Card key={election.id} className="rounded-3xl">
                   <CardHeader>
-                    <CardTitle className="text-lg">{election.title}</CardTitle>
-                    <CardDescription>Concluded {format(new Date(election.createdAt), 'MMM yyyy')}</CardDescription>
+                    <CardTitle className="text-lg">{election.title || 'Past Election'}</CardTitle>
+                    <CardDescription>Concluded {formatElectionDate(election.createdAt)}</CardDescription>
                   </CardHeader>
                   <CardFooter>
                     <Button variant="outline" className="w-full rounded-2xl" onClick={() => navigate(`/voter/results/${election.id}`)}>

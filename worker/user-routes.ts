@@ -7,7 +7,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // ELECTIONS
   app.get('/api/elections', async (c) => {
     const page = await ElectionEntity.list(c.env);
-    return ok(c, page.items);
+    return ok(c, page.items ?? []);
   });
   app.post('/api/elections', async (c) => {
     const data = await c.req.json<Election>();
@@ -53,7 +53,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // VOTERS
   app.get('/api/voters', async (c) => {
     const page = await UserEntity.list(c.env);
-    return ok(c, page.items);
+    return ok(c, page.items ?? []);
   });
   app.post('/api/voters', async (c) => {
     const data = await c.req.json<User>();
@@ -91,7 +91,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/api/voters/clear', async (c) => {
     try {
       const page = await UserEntity.list(c.env);
-      const ids = page.items.map(v => v.id);
+      const ids = (page.items ?? []).map(v => v.id);
       const count = await UserEntity.deleteMany(c.env, ids);
       return ok(c, { deleted: count });
     } catch (e: any) {
@@ -102,13 +102,20 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/admin/stats', async (c) => {
     const elections = await ElectionEntity.list(c.env);
     const users = await UserEntity.list(c.env);
-    const totalVotes = elections.items.reduce((sum, e) => sum + e.votedUserIds.length, 0);
+    const electionList = elections.items ?? [];
+    const userList = users.items ?? [];
+    const totalVotes = electionList.reduce((sum, e) => {
+      const voteCount = Array.isArray(e.votedUserIds) ? e.votedUserIds.length : 0;
+      return sum + voteCount;
+    }, 0);
+    const totalVoters = userList.length;
+    const turnoutPercentage = totalVoters > 0 ? (totalVotes / totalVoters) * 100 : 0;
     return ok(c, {
-      totalVoters: users.items.length,
+      totalVoters,
       totalVotesCast: totalVotes,
-      activeElections: elections.items.filter(e => e.status === 'active').length,
-      turnoutPercentage: users.items.length > 0 ? (totalVotes / users.items.length) * 100 : 0,
-      electionSummaries: elections.items
+      activeElections: electionList.filter(e => e.status === 'active').length,
+      turnoutPercentage,
+      electionSummaries: electionList
     });
   });
   app.get('/robots.txt', (c) => c.text('User-agent: *\nAllow: /'));

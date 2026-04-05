@@ -51,10 +51,9 @@ export function AdminVoters() {
     reader.onload = (event) => {
       const text = event.target?.result as string;
       const lines = text.split('\n').filter(l => l.trim());
-      // Skip header: Name, District, Phone
       const parsed = lines.slice(1).map(line => {
-        const [name, district, phone] = line.split(',').map(s => s.trim().replace(/"/g, ''));
-        return { name, district, phone };
+        const parts = line.split(',').map(s => s.trim().replace(/"/g, ''));
+        return { name: parts[0], district: parts[1], phone: parts[2] };
       }).filter(v => v.name && v.phone);
       if (parsed.length > 0) {
         bulkImportMutation.mutate(parsed);
@@ -69,7 +68,7 @@ export function AdminVoters() {
     if (!voters?.length) return;
     const headers = ['Identity ID', 'Full Name', 'District', 'Verified Phone'];
     const csvContent = [headers, ...voters.map(v => [v.id, v.name, v.district, v.phone])]
-      .map(row => row.map(f => `"${String(f).replace(/"/g, '""')}"`).join(',')).join('\n');
+      .map(row => row.map(f => `"${String(f ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -78,11 +77,13 @@ export function AdminVoters() {
     link.click();
     toast.success('Registry exported');
   };
-  const filteredVoters = voters?.filter(v =>
-    v.name.toLowerCase().includes(search.toLowerCase()) ||
-    v.district.toLowerCase().includes(search.toLowerCase()) ||
-    v.phone.includes(search)
-  );
+  const filteredVoters = (voters ?? []).filter(v => {
+    const term = search.toLowerCase();
+    const nameMatch = (v.name ?? '').toLowerCase().includes(term);
+    const districtMatch = (v.district ?? '').toLowerCase().includes(term);
+    const phoneMatch = (v.phone ?? '').includes(term);
+    return nameMatch || districtMatch || phoneMatch;
+  });
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8 animate-fade-in">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -131,7 +132,7 @@ export function AdminVoters() {
                 </div>
                 <AlertDialogTitle className="text-center text-xl">Purge Electoral Registry?</AlertDialogTitle>
                 <AlertDialogDescription className="text-center">
-                  This action is irreversible. It will permanently delete <span className="font-bold text-foreground">{voters?.length || 0} verified voter records</span> from the system. Active ballots already cast will remain but no new votes can be cast until voters re-register.
+                  This action is irreversible. It will permanently delete <span className="font-bold text-foreground">{voters?.length || 0} verified voter records</span> from the system.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter className="sm:justify-center">
@@ -169,7 +170,7 @@ export function AdminVoters() {
           <TableBody>
             {isLoading ? (
               <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary/40" /></TableCell></TableRow>
-            ) : filteredVoters?.length === 0 ? (
+            ) : filteredVoters.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="text-center py-24">
                   <div className="flex flex-col items-center gap-2 opacity-50">
@@ -179,12 +180,12 @@ export function AdminVoters() {
                 </TableCell>
               </TableRow>
             ) : (
-              filteredVoters?.map(voter => (
+              filteredVoters.map(voter => (
                 <TableRow key={voter.id} className="hover:bg-muted/30 transition-colors">
-                  <TableCell className="font-mono text-sm font-bold text-blue-600">{voter.phone}</TableCell>
-                  <TableCell className="font-medium">{voter.name}</TableCell>
+                  <TableCell className="font-mono text-sm font-bold text-blue-600">{voter.phone ?? 'Unknown'}</TableCell>
+                  <TableCell className="font-medium">{voter.name || 'Anonymous'}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary" className="font-normal">{voter.district}</Badge>
+                    <Badge variant="secondary" className="font-normal">{voter.district || 'National'}</Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-100">
@@ -196,7 +197,7 @@ export function AdminVoters() {
             )}
           </TableBody>
         </Table>
-        {filteredVoters && filteredVoters.length > 0 && (
+        {filteredVoters.length > 0 && (
           <div className="p-4 border-t bg-muted/20 text-xs text-muted-foreground text-center">
             Showing {filteredVoters.length} of {voters?.length || 0} registered identities
           </div>
