@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { SEO } from '@/components/SEO';
 export function AuthPage() {
   const navigate = useNavigate();
+  // Strict selector pattern: stable functions
   const login = useAuthStore(s => s.login);
   const handleLogin = (role: 'admin' | 'voter' | 'guest') => {
     let user;
@@ -21,7 +22,6 @@ export function AuthPage() {
     <div className="min-h-screen flex flex-col lg:grid lg:grid-cols-2">
       <SEO title="Secure Registry Portal" />
       <ThemeToggle />
-      {/* Branding Section - Top on Mobile, Left on Desktop */}
       <div className="flex-1 lg:flex flex-col justify-center p-8 sm:p-12 md:p-16 lg:p-20 bg-brand-dark text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-mesh opacity-20" />
         <div className="relative z-10 space-y-6 max-w-xl">
@@ -41,7 +41,6 @@ export function AuthPage() {
           </div>
         </div>
       </div>
-      {/* Auth UI Section */}
       <div className="flex flex-col items-center justify-center p-6 sm:p-12 lg:p-24 bg-background">
         <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur rounded-3xl overflow-hidden">
           <CardHeader className="text-center space-y-3 pb-8 pt-10">

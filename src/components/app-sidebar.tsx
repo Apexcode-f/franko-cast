@@ -14,8 +14,9 @@ import {
 import { useAuthStore } from "@/store/useAuthStore";
 export function AppSidebar(): JSX.Element {
   const navigate = useNavigate();
+  // Strict selector pattern: stable functions and primitive values
   const logout = useAuthStore(s => s.logout);
-  const user = useAuthStore(s => s.user);
+  const userName = useAuthStore(s => s.user?.name);
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -67,7 +68,7 @@ export function AppSidebar(): JSX.Element {
           </SidebarMenuItem>
         </SidebarMenu>
         <div className="px-4 py-4 text-xs text-muted-foreground border-t">
-          Logged in as {user?.name}
+          Logged in as {userName}
         </div>
       </SidebarFooter>
     </Sidebar>

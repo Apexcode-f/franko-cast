@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { UserCheck, Search, Database, Phone, Shield, Loader2, Upload, FileText, RefreshCw, Trash2, AlertTriangle, MapPin, User } from 'lucide-react';
+import { Search, Database, Shield, Loader2, Upload, RefreshCw, Trash2, MapPin, User } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,10 +54,9 @@ export function AdminVoters() {
   };
   const filteredVoters = (voters ?? []).filter(v => {
     const term = search.toLowerCase();
-    // Harden: resilient to null values
-    const name = (v.name ?? '').toLowerCase();
-    const district = (v.district ?? '').toLowerCase();
-    const phone = (v.phone ?? '').toLowerCase();
+    const name = (v?.name || '').toLowerCase();
+    const district = (v?.district || '').toLowerCase();
+    const phone = (v?.phone || '').toLowerCase();
     return name.includes(term) || district.includes(term) || phone.includes(term);
   });
   const handleExport = () => {
@@ -65,10 +64,9 @@ export function AdminVoters() {
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; 
-    a.download = `voter-registry-${new Date().toISOString().split('T')[0]}.csv`; 
+    a.href = url;
+    a.download = `voter-registry-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
-    // Harden: revoke to prevent leaks
     window.URL.revokeObjectURL(url);
     toast.info('Registry exported');
   };
@@ -124,7 +122,6 @@ export function AdminVoters() {
           <RefreshCw className={cn("h-5 w-5", isFetching && "animate-spin")} />
         </Button>
       </div>
-      {/* Desktop Table View */}
       <div className="hidden md:block">
         <Card className="border-none shadow-soft overflow-hidden">
           <Table>
@@ -140,7 +137,7 @@ export function AdminVoters() {
               {isLoading ? (
                 <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary/40" /></TableCell></TableRow>
               ) : filteredVoters.map(voter => (
-                <TableRow key={voter.id} className="hover:bg-muted/30 transition-colors">
+                <TableRow key={voter.id || Math.random()} className="hover:bg-muted/30 transition-colors">
                   <TableCell className="font-medium">{voter.name}</TableCell>
                   <TableCell className="font-mono text-sm text-blue-600">{voter.phone}</TableCell>
                   <TableCell><Badge variant="secondary" className="font-normal">{voter.district}</Badge></TableCell>
@@ -155,7 +152,6 @@ export function AdminVoters() {
           </Table>
         </Card>
       </div>
-      {/* Mobile Card View */}
       <div className="md:hidden space-y-3">
         {isLoading ? (
           [1, 2, 3].map(i => <div key={i} className="h-32 bg-muted animate-pulse rounded-2xl" />)
@@ -163,7 +159,7 @@ export function AdminVoters() {
           <div className="text-center py-12 text-muted-foreground bg-muted/20 rounded-2xl border-2 border-dashed font-medium">No results found.</div>
         ) : (
           filteredVoters.map(voter => (
-            <Card key={voter.id} className="rounded-2xl border-none shadow-soft p-5 space-y-3">
+            <Card key={voter.id || Math.random()} className="rounded-2xl border-none shadow-soft p-5 space-y-3">
               <div className="flex justify-between items-start">
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">

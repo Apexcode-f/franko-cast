@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { SEO } from '@/components/SEO';
 export function HomePage() {
   const navigate = useNavigate();
+  // Strict selector pattern: stable functions only
   const login = useAuthStore(s => s.login);
   const handleLogin = (role: 'admin' | 'voter') => {
     const user = role === 'admin' ? MOCK_ADMIN : MOCK_VOTER;

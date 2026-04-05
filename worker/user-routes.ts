@@ -90,7 +90,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/voters/clear', async (c) => {
     try {
-      // Harden: Use Index.list() to get ALL IDs bypassing pagination limits for complete purge
       const idx = new Index<string>(c.env, UserEntity.indexName);
       const ids = await idx.list();
       const count = await UserEntity.deleteMany(c.env, ids);
@@ -103,7 +102,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/admin/stats', async (c) => {
     const elections = await ElectionEntity.list(c.env);
     const users = await UserEntity.list(c.env);
-    // Harden: Add fallback empty arrays
     const electionList = elections?.items ?? [];
     const userList = users?.items ?? [];
     const totalVotes = electionList.reduce((sum, e) => {
@@ -111,8 +109,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return sum + voteCount;
     }, 0);
     const totalVoters = userList.length;
-    // Harden: Prevent statistical anomalies (cap at 100%)
-    const turnoutPercentage = totalVoters > 0 ? Math.min(100, (totalVotes / totalVoters) * 100) : 0;
+    const turnoutPercentage = totalVoters > 0 ? Math.min(100, Math.max(0, (totalVotes / totalVoters) * 100)) : 0;
     return ok(c, {
       totalVoters,
       totalVotesCast: totalVotes,

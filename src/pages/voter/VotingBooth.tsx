@@ -16,7 +16,8 @@ import { SEO } from '@/components/SEO';
 export function VotingBooth() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const user = useAuthStore(s => s.user);
+  // Strict selector pattern: primitive ID only
+  const userId = useAuthStore(s => s.user?.id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data: election, isLoading } = useQuery({
     queryKey: ['election', id],
@@ -26,7 +27,7 @@ export function VotingBooth() {
     mutationFn: (candidateId: string) =>
       api<VoteReceipt>(`/api/elections/${id}/vote`, {
         method: 'POST',
-        body: JSON.stringify({ userId: user?.id, candidateId })
+        body: JSON.stringify({ userId, candidateId })
       }),
     onSuccess: () => toast.success('Ballot cast successfully'),
     onError: (error: any) => toast.error(error.message || 'Submission failed')
@@ -95,11 +96,6 @@ export function VotingBooth() {
                   <Badge variant="secondary" className="bg-blue-50 text-blue-600 border-blue-100">{candidate.party}</Badge>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{candidate.bio}</p>
-                {selectedId === candidate.id && (
-                  <div className="absolute top-4 right-4 bg-blue-500 text-white rounded-full p-1.5 shadow-lg">
-                    <Check className="h-6 w-6" />
-                  </div>
-                )}
               </CardContent>
             </Card>
           </motion.div>

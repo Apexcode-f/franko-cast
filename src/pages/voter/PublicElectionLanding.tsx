@@ -10,11 +10,11 @@ import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, User } from '@shared/types';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 import { SEO } from '@/components/SEO';
 export function PublicElectionLanding() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // Strict selector pattern: stable function only
   const login = useAuthStore(s => s.login);
   const [phoneVal, setPhoneVal] = useState('');
   const { data: election, isLoading } = useQuery({
@@ -104,9 +104,6 @@ export function PublicElectionLanding() {
               <Button type="submit" className="w-full h-16 text-xl bg-orange-600 text-white shadow-xl rounded-2xl" disabled={registerMutation.isPending}>
                 {registerMutation.isPending ? <Loader2 className="h-6 w-6 animate-spin" /> : "Verify & Vote"}
               </Button>
-              <p className="text-center text-xs text-muted-foreground px-4">
-                Powered by FrankoCast. Registration information is used solely for verification.
-              </p>
             </CardFooter>
           </form>
         </Card>

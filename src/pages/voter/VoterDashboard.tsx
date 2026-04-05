@@ -1,14 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Vote, Trophy, ShieldCheck, User, Fingerprint, MapPin, LogOut, Info, Loader2 } from 'lucide-react';
+import { Vote, ShieldCheck, User, Fingerprint, LogOut, Info } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, User as UserType } from '@shared/types';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -20,49 +17,39 @@ export function VoterDashboard() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const focusId = searchParams.get('focus');
-  const user = useAuthStore(s => s.user);
+  // Strict selector pattern: separate primitives
+  const userId = useAuthStore(s => s.user?.id);
+  const userName = useAuthStore(s => s.user?.name);
+  const userPhone = useAuthStore(s => s.user?.phone);
+  const userDistrict = useAuthStore(s => s.user?.district);
   const logout = useAuthStore(s => s.logout);
   const updateUser = useAuthStore(s => s.updateUser);
   const [isRegOpen, setIsRegOpen] = useState(false);
-  const [phoneVal, setPhoneVal] = useState('');
   const { data: elections, isLoading } = useQuery({
     queryKey: ['elections'],
     queryFn: () => api<Election[]>('/api/elections'),
     refetchInterval: 15000
   });
-  const registerMutation = useMutation({
-    mutationFn: (data: { name: string; district: string; phone: string }) =>
-      api<UserType>('/api/voters', { method: 'POST', body: JSON.stringify(data) }),
-    onSuccess: (newUser) => {
-      updateUser(newUser);
-      queryClient.invalidateQueries({ queryKey: ['elections'] });
-      setIsRegOpen(false);
-      toast.success('Identity verified and registered');
-    },
-    onError: (err: any) => {
-      toast.error(err.message || 'Registration failed');
-    }
-  });
   const maskPhone = (phone?: string) => {
     if (!phone || phone.length < 10) return 'Unverified';
     return `${phone.substring(0, 4)} ****${phone.slice(-3)}`;
   };
-  const { openElections, closedElections } = useMemo(() => {
+  const { openElections } = useMemo(() => {
     const list = elections ?? [];
-    if (!user) return { openElections: [], closedElections: [] };
+    if (!userId) return { openElections: [], closedElections: [] };
     const relevant = list.filter(e => {
       const eDist = e.targetDistrict ?? 'National';
-      const uDist = user.district ?? '';
+      const uDist = userDistrict ?? '';
       return eDist === 'National' || eDist === uDist;
     });
     return {
       openElections: relevant.filter(e => e.status === 'active'),
       closedElections: relevant.filter(e => e.status === 'closed')
     };
-  }, [elections, user]);
+  }, [elections, userId, userDistrict]);
   const displayElections = focusId ? openElections.filter(e => e.id === focusId) : openElections;
-  if (!user) return null;
-  const isVerified = !!user.phone;
+  if (!userId) return null;
+  const isVerified = !!userPhone;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-10">
       <SEO title="Voter Dashboard" />
@@ -73,12 +60,12 @@ export function VoterDashboard() {
             <User className="h-8 w-8" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight">{user.name}</h1>
+            <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight">{userName}</h1>
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
               <Badge variant="secondary" className="bg-orange-50 text-orange-600 border-orange-100 dark:bg-orange-900/30 dark:text-orange-400">
-                <ShieldCheck className="h-3 w-3 mr-1" /> {maskPhone(user.phone)}
+                <ShieldCheck className="h-3 w-3 mr-1" /> {maskPhone(userPhone)}
               </Badge>
-              <Badge variant="outline" className="uppercase tracking-wider text-[10px]">{user.district || 'Ghana National'}</Badge>
+              <Badge variant="outline" className="uppercase tracking-wider text-[10px]">{userDistrict || 'Ghana National'}</Badge>
             </div>
           </div>
         </div>
@@ -126,7 +113,7 @@ export function VoterDashboard() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {displayElections.map(election => {
-                const hasVoted = Array.isArray(election.votedUserIds) && election.votedUserIds.includes(user.id);
+                const hasVoted = Array.isArray(election.votedUserIds) && election.votedUserIds.includes(userId);
                 return (
                   <Card key={election.id} className={cn(
                     "overflow-hidden border-2 transition-all duration-300 rounded-3xl bg-card/50",
