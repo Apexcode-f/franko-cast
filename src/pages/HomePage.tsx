@@ -68,7 +68,7 @@ export function HomePage() {
           </CardContent>
         </Card>
         <p className="mt-8 text-sm text-muted-foreground">
-          © 2024 CivicCast Ghana. Multi-Factor Identity Verification.
+          © 2024 CivicCast Ghana. Multi-Factor Identity Verification via Registered Phone ID.
         </p>
       </div>
     </div>

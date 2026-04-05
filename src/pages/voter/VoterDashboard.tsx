@@ -10,7 +10,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import type { Election } from '@shared/types';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { format } from 'date-fns';
-import { enGH } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 export function VoterDashboard() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,9 +26,13 @@ export function VoterDashboard() {
     navigate('/');
     return null;
   }
-  // Ghana Locale Formatting
+  // Ghana Locale Formatting - Simplified to avoid build breaks with specific locale exports
   const formatGhanaDate = (ts: number) => {
-    return format(new Date(ts), 'do MMMM yyyy', { locale: enGH });
+    try {
+      return format(new Date(ts), 'do MMMM yyyy');
+    } catch (e) {
+      return new Date(ts).toLocaleDateString();
+    }
   };
   const maskPhone = (phone: string) => {
     if (!phone) return 'Verified Identity';

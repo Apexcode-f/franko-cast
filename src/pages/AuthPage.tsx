@@ -66,7 +66,7 @@ export function AuthPage() {
           </CardContent>
         </Card>
         <p className="mt-8 text-sm text-muted-foreground">
-          © 2024 CivicCast Ghana. All ballots cryptographically sealed.
+          © 2024 CivicCast Ghana. All ballots cryptographically sealed via phone verification.
         </p>
       </div>
     </div>
