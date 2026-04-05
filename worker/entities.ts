@@ -14,6 +14,7 @@ export class ElectionEntity extends IndexedEntity<Election> {
     title: "",
     description: "",
     status: 'draft',
+    targetDistrict: "",
     candidates: [],
     votedUserIds: [],
     results: {},
