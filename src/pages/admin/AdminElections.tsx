@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Play, CircleStop, UserPlus, Info } from 'lucide-react';
-import { useForm } from 'react-hook-form';
-import { useFieldArray } from 'react-hook-form';
+import { Plus, Trash2, Play, CircleStop, UserPlus, Link as LinkIcon, Copy, Share2 } from 'lucide-react';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { api } from '@/lib/api-client';
@@ -14,11 +13,11 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import type { Election, Candidate } from '@shared/types';
+import type { Election } from '@shared/types';
 export function AdminElections() {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-
+  const [shareElection, setShareElection] = useState<Election | null>(null);
   const electionSchema = z.object({
     title: z.string().min(1, 'Title required'),
     description: z.string().min(10, 'Description too short'),
@@ -32,67 +31,45 @@ export function AdminElections() {
     })).min(1, 'At least one candidate required')
   });
   type ElectionFormData = z.infer<typeof electionSchema>;
-
   const form = useForm<ElectionFormData>({
     resolver: zodResolver(electionSchema),
-    defaultValues: {
-      title: '',
-      description: '',
-      targetDistrict: 'National',
-      candidates: []
-    }
+    defaultValues: { title: '', description: '', targetDistrict: 'National', candidates: [] }
   });
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: 'candidates'
-  });
-
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: 'candidates' });
   const { data: elections, isLoading } = useQuery({
     queryKey: ['elections'],
     queryFn: () => api<Election[]>('/api/elections')
   });
-
-  React.useEffect(() => {
-    if (isCreateOpen) form.reset();
-  }, [isCreateOpen, form.reset, form]);
   const createMutation = useMutation({
     mutationFn: (data: ElectionFormData) => api<Election>('/api/elections', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['elections'] });
-      form.reset();
       setIsCreateOpen(false);
       toast.success('Election created successfully');
-    },
-    onError: (err: any) => {
-      toast.error(err.message || 'Failed to create election');
     }
   });
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       api(`/api/elections/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['elections'] });
-      toast.success('Election status updated');
-    },
-    onError: (err: any) => {
-      toast.error('Failed to update election status');
+      if (variables.status === 'active') {
+        const url = `${window.location.origin}/public/election/${variables.id}`;
+        navigator.clipboard.writeText(url);
+        toast.success('Election live! Public link copied to clipboard.');
+      } else {
+        toast.success('Election status updated');
+      }
     }
   });
-  
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api(`/api/elections/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['elections'] });
-      toast.success('Election deleted');
-    },
-    onError: (err: any) => {
-      toast.error('Failed to delete election');
-    }
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['elections'] }),
   });
-
-  const onSubmit = (data: ElectionFormData) => {
-    createMutation.mutate(data);
+  const copyLink = (id: string) => {
+    const url = `${window.location.origin}/public/election/${id}`;
+    navigator.clipboard.writeText(url);
+    toast.success('Public link copied to clipboard');
   };
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 lg:py-12 space-y-8">
@@ -108,124 +85,34 @@ export function AdminElections() {
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-6 max-h-[70vh] overflow-auto">
+            <form onSubmit={form.handleSubmit(data => createMutation.mutate(data))} className="space-y-6 p-6">
               <DialogHeader>
                 <DialogTitle>Define New Election</DialogTitle>
-                <DialogDescription className="text-muted-foreground">Set up a new election with title, district, description, and candidate details.</DialogDescription>
+                <DialogDescription>Set up a new election with title, district, and candidates.</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label className="text-sm font-medium">Election Title</label>
-                  <Input {...form.register('title')} placeholder="2024 General Assembly" />
-                  {form.formState.errors.title && (
-                    <p className="text-sm text-destructive mt-1">{form.formState.errors.title.message}</p>
-                  )}
-                </div>
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label className="text-sm font-medium">Target District</label>
-                  <Input {...form.register('targetDistrict')} placeholder="e.g. District 1 or National" />
-                  {form.formState.errors.targetDistrict && (
-                    <p className="text-sm text-destructive mt-1">{form.formState.errors.targetDistrict.message}</p>
-                  )}
-                </div>
+                <Input {...form.register('title')} placeholder="Election Title" />
+                <Input {...form.register('targetDistrict')} placeholder="Target District" />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Description</label>
-                <Textarea {...form.register('description')} placeholder="Details about the election purpose..." />
-                {form.formState.errors.description && (
-                  <p className="text-sm text-destructive mt-1">{form.formState.errors.description.message}</p>
-                )}
-              </div>
+              <Textarea {...form.register('description')} placeholder="Description" />
               <div className="space-y-4">
-                <div className="flex justify-between items-center border-b pb-2">
-                  <h3 className="font-semibold flex items-center gap-2">
-                    <UserPlus className="h-4 w-4" /> Candidates ({fields.length})
-                  </h3>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      append({
-                        id: crypto.randomUUID(),
-                        name: '',
-                        party: '',
-                        bio: '',
-                        photoUrl: `https://ui-avatars.com/api/?name=Candidate&size=400&background=6B7280&color=fff`
-                      })
-                    }
-                  >
-                    Add Candidate
-                  </Button>
-                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ id: crypto.randomUUID(), name: '', party: '', bio: '', photoUrl: '' })}>
+                  Add Candidate
+                </Button>
                 {fields.map((field, index) => (
-                  <Card key={field.id} className="p-4 bg-muted/30 border-dashed relative">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="absolute top-2 right-2 h-6 w-6 p-0 opacity-70 hover:opacity-100"
-                      type="button"
-                      onClick={() => remove(index)}
-                    >
+                  <Card key={field.id} className="p-4 relative">
+                    <Button variant="ghost" size="sm" className="absolute top-2 right-2" type="button" onClick={() => remove(index)}>
                       <Trash2 className="h-3 w-3" />
                     </Button>
-                    <div className="grid grid-cols-2 gap-4 pt-4">
-                      <div>
-                        <Input
-                          {...form.register(`candidates.${index}.name`)}
-                          placeholder="Full Name"
-                        />
-                        {form.formState.errors.candidates?.[index]?.name && (
-                          <p className="text-sm text-destructive mt-1">
-                            {form.formState.errors.candidates[index]?.name?.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <Input
-                          {...form.register(`candidates.${index}.party`)}
-                          placeholder="Party"
-                        />
-                        {form.formState.errors.candidates?.[index]?.party && (
-                          <p className="text-sm text-destructive mt-1">
-                            {form.formState.errors.candidates[index]?.party?.message}
-                          </p>
-                        )}
-                      </div>
-                      <div className="col-span-2">
-                        <Textarea
-                          {...form.register(`candidates.${index}.bio`)}
-                          placeholder="Short Bio"
-                        />
-                      </div>
-                      <Input
-                        className="col-span-2"
-                        {...form.register(`candidates.${index}.photoUrl`)}
-                        placeholder="Photo URL (optional)"
-                      />
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <Input {...form.register(`candidates.${index}.name`)} placeholder="Name" />
+                      <Input {...form.register(`candidates.${index}.party`)} placeholder="Party" />
                     </div>
                   </Card>
                 ))}
               </div>
-              {form.formState.errors.candidates && typeof form.formState.errors.candidates === 'string' ? (
-                <p className="text-sm text-destructive mt-2">{form.formState.errors.candidates}</p>
-              ) : form.formState.errors.candidates?.message && (
-                <p className="text-sm text-destructive mt-2">{form.formState.errors.candidates.message}</p>
-              )}
               <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    form.reset();
-                    setIsCreateOpen(false);
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={!form.formState.isValid || createMutation.isPending}>
-                  {createMutation.isPending ? 'Saving...' : 'Save Draft'}
-                </Button>
+                <Button type="submit">Save Draft</Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -238,50 +125,78 @@ export function AdminElections() {
               <TableHead>Title</TableHead>
               <TableHead>District</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Voters</TableHead>
+              <TableHead>Public Link</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">Loading Elections...</TableCell></TableRow>
-            ) : elections?.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">No elections created yet.</TableCell></TableRow>
-            ) : (
-              elections?.map(election => (
-                <TableRow key={election.id} className="hover:bg-muted/30 transition-colors">
-                  <TableCell className="font-medium">{election.title}</TableCell>
-                  <TableCell><Badge variant="outline">{election.targetDistrict}</Badge></TableCell>
-                  <TableCell>
-                    <Badge 
-                      variant={election.status === 'active' ? 'default' : election.status === 'closed' ? 'destructive' : 'secondary'}
-                      className={election.status === 'active' ? 'bg-emerald-500' : ''}
-                    >
-                      {election.status.toUpperCase()}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{election.votedUserIds.length}</TableCell>
-                  <TableCell className="text-right flex items-center justify-end gap-2">
-                    {election.status === 'draft' && (
-                      <Button size="sm" variant="outline" className="gap-1 border-emerald-200 text-emerald-600 hover:bg-emerald-50" onClick={() => statusMutation.mutate({ id: election.id, status: 'active' })}>
-                        <Play className="h-3 w-3" /> Start
+            {elections?.map(election => (
+              <TableRow key={election.id}>
+                <TableCell className="font-medium">{election.title}</TableCell>
+                <TableCell><Badge variant="outline">{election.targetDistrict}</Badge></TableCell>
+                <TableCell>
+                  <Badge variant={election.status === 'active' ? 'default' : 'secondary'}>
+                    {election.status.toUpperCase()}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  {election.status === 'active' && (
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="ghost" className="h-8 gap-2" onClick={() => copyLink(election.id)}>
+                        <Copy className="h-3 w-3" /> Copy
                       </Button>
-                    )}
-                    {election.status === 'active' && (
-                      <Button size="sm" variant="outline" className="gap-1 border-orange-200 text-orange-600 hover:bg-orange-50" onClick={() => statusMutation.mutate({ id: election.id, status: 'closed' })}>
-                        <CircleStop className="h-3 w-3" /> Close
+                      <Button size="sm" variant="ghost" className="h-8 gap-2" onClick={() => setShareElection(election)}>
+                        <Share2 className="h-3 w-3" /> Share
                       </Button>
-                    )}
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(election.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                      <Trash2 className="h-4 w-4" />
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell className="text-right flex items-center justify-end gap-2">
+                  {election.status === 'draft' && (
+                    <Button size="sm" variant="outline" className="text-emerald-600" onClick={() => statusMutation.mutate({ id: election.id, status: 'active' })}>
+                      <Play className="h-3 w-3 mr-1" /> Start
                     </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
+                  )}
+                  {election.status === 'active' && (
+                    <Button size="sm" variant="outline" className="text-orange-600" onClick={() => statusMutation.mutate({ id: election.id, status: 'closed' })}>
+                      <CircleStop className="h-3 w-3 mr-1" /> Close
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(election.id)} className="hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </Card>
+      <Dialog open={!!shareElection} onOpenChange={() => setShareElection(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Share Public Election</DialogTitle>
+            <DialogDescription>Use this QR code or link to onboard anonymous voters.</DialogDescription>
+          </DialogHeader>
+          {shareElection && (
+            <div className="flex flex-col items-center gap-6 py-4">
+              <div className="bg-white p-4 rounded-xl shadow-inner border">
+                <img 
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`${window.location.origin}/public/election/${shareElection.id}`)}`} 
+                  alt="QR Code" 
+                  className="w-40 h-40"
+                />
+              </div>
+              <div className="w-full space-y-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest text-center">Public URL</p>
+                <div className="flex gap-2">
+                  <Input readOnly value={`${window.location.origin}/public/election/${shareElection.id}`} className="text-xs" />
+                  <Button size="icon" onClick={() => copyLink(shareElection.id)}><Copy className="h-4 w-4" /></Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

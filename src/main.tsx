@@ -15,6 +15,7 @@ import { HomePage } from '@/pages/HomePage';
 import { VoterDashboard } from '@/pages/voter/VoterDashboard';
 import { VotingBooth } from '@/pages/voter/VotingBooth';
 import { ElectionResults } from '@/pages/voter/ElectionResults';
+import { PublicElectionLanding } from '@/pages/voter/PublicElectionLanding';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { AdminElections } from '@/pages/admin/AdminElections';
 import { AdminVoters } from '@/pages/admin/AdminVoters';
@@ -26,6 +27,11 @@ const router = createBrowserRouter([
   {
     path: "/",
     element: <HomePage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/public/election/:id",
+    element: <PublicElectionLanding />,
     errorElement: <RouteErrorBoundary />,
   },
   {

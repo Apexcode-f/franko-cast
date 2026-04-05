@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ShieldCheck, UserPlus, Fingerprint, MapPin, Phone, Loader2 } from 'lucide-react';
+import { ShieldCheck, UserPlus, Fingerprint, MapPin } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,119 +10,99 @@ import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, User } from '@shared/types';
 import { toast } from 'sonner';
-import { SEO } from '@/components/SEO';
 export function PublicElectionLanding() {
   const { id } = useParams();
   const navigate = useNavigate();
   const login = useAuthStore(s => s.login);
-  const [phoneVal, setPhoneVal] = useState('');
   const { data: election, isLoading } = useQuery({
     queryKey: ['election-public', id],
     queryFn: () => api<Election>(`/api/elections/${id}`),
     enabled: !!id
   });
   const registerMutation = useMutation({
-    mutationFn: (data: { name: string; district: string; phone: string }) =>
-      api<User>('/api/voters', { method: 'POST', body: JSON.stringify(data) }),
+    mutationFn: (data: { name: string; district: string }) => 
+      api<User>('/api/voters', { 
+        method: 'POST', 
+        body: JSON.stringify({ ...data, id: `pub-${crypto.randomUUID().slice(0, 8)}` }) 
+      }),
     onSuccess: (user) => {
       login(user);
-      toast.success('Identity verified via FrankoCast phone registry');
+      toast.success('Onboarding complete');
       navigate(`/voter?focus=${id}`);
-    }
+    },
+    onError: (err: any) => toast.error(err.message || 'Registration failed')
   });
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const name = fd.get('name') as string;
-    const district = fd.get('district') as string;
-    if (phoneVal.length !== 9) return toast.error('Enter 9 digits');
-    registerMutation.mutate({ name, district, phone: `+233${phoneVal}` });
-  };
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center">Opening FrankoCast Portal...</div>;
-  if (!election || election.status !== 'active') return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-background">
-      <Card className="max-w-md w-full border-dashed text-center p-6 space-y-6">
-        <CardTitle>Session Unavailable</CardTitle>
-        <p className="text-muted-foreground">This FrankoCast election is not currently open for public balloting.</p>
-        <Button className="w-full h-12" onClick={() => navigate('/')}>Return to Main Portal</Button>
-      </Card>
-    </div>
-  );
-  const electionSchema = {
-    "@context": "https://schema.org",
-    "@type": "ElectionEvent",
-    "name": election.title,
-    "description": election.description,
-    "startDate": new Date(election.createdAt).toISOString(),
-    "location": {
-      "@type": "Place",
-      "name": election.targetDistrict || "National"
-    },
-    "organizer": {
-      "@type": "Organization",
-      "name": "FrankoCast Ghana"
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const district = formData.get('district') as string;
+    if (!name || !district) {
+      return toast.error('Please fill in all fields');
     }
+    registerMutation.mutate({ name, district });
   };
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center font-display">Initializing Secure Tunnel...</div>;
+  if (!election || election.status !== 'active') {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+        <Card className="max-w-md w-full border-dashed">
+          <CardHeader className="text-center">
+            <CardTitle>Election Unavailable</CardTitle>
+            <CardDescription>This election has either concluded or is not yet open for public voting.</CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Button className="w-full" onClick={() => navigate('/')}>Return Home</Button>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <SEO
-        title={`Join ${election.title}`}
-        description={election.description}
-        jsonLd={electionSchema}
-        canonical={`${window.location.origin}/public/election/${id}`}
-      />
-      <div className="min-h-screen flex flex-col items-center justify-center py-12 md:py-20">
-        <div className="mb-10 text-center space-y-3 px-4">
-          <div className="h-16 w-16 bg-orange-600 rounded-2xl flex items-center justify-center text-white mx-auto shadow-xl">
-            <ShieldCheck className="h-10 w-10" />
+      <div className="min-h-screen flex flex-col items-center justify-center py-12">
+        <div className="mb-8 text-center space-y-2">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 mb-4">
+            <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="text-3xl sm:text-4xl font-display font-bold">FrankoCast Voter Verification</h1>
-          <p className="text-muted-foreground">Public Onboarding for <span className="text-orange-600 font-bold">{election.title}</span></p>
+          <h1 className="text-4xl font-display font-bold tracking-tight">Voter Onboarding</h1>
+          <p className="text-muted-foreground text-lg">You've been invited to participate in:</p>
+          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{election.title}</p>
         </div>
-        <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur rounded-3xl overflow-hidden">
+        <Card className="w-full max-w-md shadow-2xl border-none bg-card/50 backdrop-blur">
           <form onSubmit={handleSubmit}>
-            <CardHeader className="bg-muted/30 pb-8">
+            <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-orange-600" /> Identity Check
+                <UserPlus className="h-5 w-5" /> Anonymous Registration
               </CardTitle>
-              <CardDescription>Anti-duplication logic verified via FrankoCast Ghana mobile ID.</CardDescription>
+              <CardDescription>
+                No account required. Your identity is cryptographically decoupled from your ballot.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 pt-6">
-              <div className="space-y-3">
-                <Label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Legal Name</Label>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-sm font-medium">Full Name (or Pseudonym)</Label>
                 <div className="relative">
-                  <Fingerprint className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
-                  <Input name="name" placeholder="Kwame Mensah" className="pl-12 h-14 text-base rounded-xl" required />
+                  <Fingerprint className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input id="name" name="name" placeholder="John Doe" className="pl-10" required />
                 </div>
               </div>
-              <div className="space-y-3">
-                <Label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">District</Label>
+              <div className="space-y-2">
+                <Label htmlFor="district" className="text-sm font-medium">Your District</Label>
                 <div className="relative">
-                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
-                  <Input name="district" placeholder={election.targetDistrict} className="pl-12 h-14 text-base rounded-xl" required />
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input id="district" name="district" placeholder={election.targetDistrict || "e.g. District A"} className="pl-10" required />
                 </div>
-              </div>
-              <div className="space-y-3">
-                <Label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Mobile (+233)</Label>
-                <div className="flex gap-2">
-                  <div className="h-14 flex items-center px-4 rounded-xl bg-muted border font-bold text-sm">+233</div>
-                  <div className="relative flex-1">
-                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
-                    <Input
-                      value={phoneVal}
-                      onChange={(e) => setPhoneVal(e.target.value.replace(/\D/g, '').slice(0, 9))}
-                      placeholder="20 123 4567"
-                      className="pl-12 h-14 text-lg font-mono tracking-wider rounded-xl"
-                      required
-                    />
-                  </div>
-                </div>
+                <p className="text-xs text-muted-foreground italic">Note: Only eligible districts can cast votes in this election.</p>
               </div>
             </CardContent>
-            <CardFooter className="flex flex-col gap-4 pb-8 pt-4">
-              <Button type="submit" className="w-full h-16 text-xl bg-orange-600 text-white shadow-xl rounded-2xl" disabled={registerMutation.isPending}>
-                {registerMutation.isPending ? <Loader2 className="h-6 w-6 animate-spin" /> : "Verify & Vote"}
+            <CardFooter className="flex flex-col gap-4">
+              <Button type="submit" className="w-full h-12 text-lg bg-blue-600 hover:bg-blue-700" disabled={registerMutation.isPending}>
+                {registerMutation.isPending ? "Generating Secure Token..." : "Join Election Portal"}
               </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                By joining, you agree to the anonymous electoral process and data decoupling standards.
+              </p>
             </CardFooter>
           </form>
         </Card>

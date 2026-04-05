@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, User, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, MOCK_ADMIN, MOCK_VOTER } from '@/store/useAuthStore';
 import { ThemeToggle } from '@/components/ThemeToggle';
-
 export function HomePage() {
   const navigate = useNavigate();
   const login = useAuthStore(s => s.login);
   const handleLogin = (role: 'admin' | 'voter') => {
-    login(role);
+    const user = role === 'admin' ? MOCK_ADMIN : MOCK_VOTER;
+    login(user);
     navigate(role === 'admin' ? '/admin' : '/voter');
   };
   return (
