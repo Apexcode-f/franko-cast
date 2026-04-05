@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -32,7 +32,7 @@ export function AdminVoters() {
 
   useEffect(() => {
     if (isAddOpen) form.reset();
-  }, [isAddOpen, form]);
+  }, [isAddOpen, form.reset, form]);
   const { data: voters, isLoading } = useQuery({
     queryKey: ['voters'],
     queryFn: () => api<User[]>('/api/voters')
@@ -65,29 +65,29 @@ export function AdminVoters() {
             </Button>
           </DialogTrigger>
           <DialogContent>
+            <form onSubmit={form.handleSubmit((data) => addVoterMutation.mutate(data))} className="space-y-6 p-6">
               <DialogHeader>
                 <DialogTitle>Register New Voter</DialogTitle>
+                <DialogDescription className="text-muted-foreground">Enter the voter ID, full name, and district to register a new voter in the electoral roll.</DialogDescription>
               </DialogHeader>
-              <form onSubmit={form.handleSubmit((data) => addVoterMutation.mutate(data))} className="space-y-4 py-4">
-                <div>
-                  <Input placeholder="Voter ID (e.g. V-001)" {...form.register('id')} />
-                  {form.formState.errors.id && (
-                    <p className="text-sm text-destructive mt-1">{form.formState.errors.id.message}</p>
-                  )}
-                </div>
-                <div>
-                  <Input placeholder="Full Name" {...form.register('name')} />
-                  {form.formState.errors.name && (
-                    <p className="text-sm text-destructive mt-1">{form.formState.errors.name.message}</p>
-                  )}
-                </div>
-                <div>
-                  <Input placeholder="District Name" {...form.register('district')} />
-                  {form.formState.errors.district && (
-                    <p className="text-sm text-destructive mt-1">{form.formState.errors.district.message}</p>
-                  )}
-                </div>
-              </form>
+              <div>
+                <Input placeholder="Voter ID (e.g. V-001)" {...form.register('id')} />
+                {form.formState.errors.id && (
+                  <p className="text-sm text-destructive mt-1">{form.formState.errors.id.message}</p>
+                )}
+              </div>
+              <div>
+                <Input placeholder="Full Name" {...form.register('name')} />
+                {form.formState.errors.name && (
+                  <p className="text-sm text-destructive mt-1">{form.formState.errors.name.message}</p>
+                )}
+              </div>
+              <div>
+                <Input placeholder="District Name" {...form.register('district')} />
+                {form.formState.errors.district && (
+                  <p className="text-sm text-destructive mt-1">{form.formState.errors.district.message}</p>
+                )}
+              </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => { form.reset(); setIsAddOpen(false); }}>
                   Cancel
@@ -99,7 +99,8 @@ export function AdminVoters() {
                   Confirm Registration
                 </Button>
               </DialogFooter>
-            </DialogContent>
+            </form>
+          </DialogContent>
         </Dialog>
       </div>
       <div className="flex gap-4">

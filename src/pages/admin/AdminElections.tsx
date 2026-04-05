@@ -55,7 +55,7 @@ export function AdminElections() {
 
   React.useEffect(() => {
     if (isCreateOpen) form.reset();
-  }, [isCreateOpen, form.reset]);
+  }, [isCreateOpen, form.reset, form]);
   const createMutation = useMutation({
     mutationFn: (data: ElectionFormData) => api<Election>('/api/elections', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: () => {
