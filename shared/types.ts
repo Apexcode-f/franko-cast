@@ -23,9 +23,10 @@ export interface Election {
   title: string;
   description: string;
   status: ElectionStatus;
+  targetDistrict: string; // District-based targeting
   candidates: Candidate[];
-  votedUserIds: string[]; // Decoupled from results
-  results: Record<string, number>; // candidateId -> count
+  votedUserIds: string[]; // List of IDs to prevent double voting
+  results: Record<string, number>; // candidateId -> count (Anonymous Tally)
   createdAt: number;
 }
 export interface VoteReceipt {

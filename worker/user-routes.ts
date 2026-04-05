@@ -13,7 +13,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const data = await c.req.json<Election>();
     if (!data.title) return bad(c, 'Title is required');
     const id = crypto.randomUUID();
-    const election = await ElectionEntity.create(c.env, { ...data, id, createdAt: Date.now() });
+    const election = await ElectionEntity.create(c.env, { 
+      ...data, 
+      id, 
+      status: 'draft',
+      votedUserIds: [],
+      results: {},
+      createdAt: Date.now() 
+    });
     return ok(c, election);
   });
   app.put('/api/elections/:id', async (c) => {
@@ -21,6 +28,11 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const data = await c.req.json<Partial<Election>>();
     const election = new ElectionEntity(c.env, id);
     if (!await election.exists()) return notFound(c);
+    // Safety check for candidates on start
+    if (data.status === 'active') {
+      const state = await election.getState();
+      if (state.candidates.length < 1) return bad(c, 'Cannot start election without candidates');
+    }
     await election.patch(data);
     return ok(c, await election.getState());
   });
@@ -39,6 +51,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!userId || !candidateId) return bad(c, 'userId and candidateId required');
     try {
       const election = new ElectionEntity(c.env, c.req.param('id'));
+      const state = await election.getState();
+      // Verification logic moved to castVote method in Entity, but we double-check here
+      if (state.status !== 'active') return bad(c, 'Election is not open for voting');
+      if (state.votedUserIds.includes(userId)) return bad(c, 'You have already voted');
       const receiptId = await election.castVote(userId, candidateId);
       return ok(c, { receiptId, timestamp: Date.now(), electionId: c.req.param('id') });
     } catch (e: any) {
