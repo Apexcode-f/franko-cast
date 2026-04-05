@@ -12,10 +12,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/api/elections', async (c) => {
     const data = await c.req.json<Election>();
     if (!data.title) return bad(c, 'Title is required');
-    const id = crypto.randomUUID();
     const election = await ElectionEntity.create(c.env, {
       ...data,
-      id,
+      id: crypto.randomUUID(),
       status: 'draft',
       votedUserIds: [],
       results: {},
@@ -28,16 +27,11 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const data = await c.req.json<Partial<Election>>();
     const election = new ElectionEntity(c.env, id);
     if (!await election.exists()) return notFound(c);
-    if (data.status === 'active') {
-      const state = await election.getState();
-      if (state.candidates.length < 1) return bad(c, 'Cannot start election without candidates');
-    }
     await election.patch(data);
     return ok(c, await election.getState());
   });
   app.delete('/api/elections/:id', async (c) => {
-    const id = c.req.param('id');
-    const success = await ElectionEntity.delete(c.env, id);
+    const success = await ElectionEntity.delete(c.env, c.req.param('id'));
     return ok(c, { success });
   });
   app.get('/api/elections/:id', async (c) => {
@@ -47,12 +41,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/elections/:id/vote', async (c) => {
     const { userId, candidateId } = await c.req.json();
-    if (!userId || !candidateId) return bad(c, 'userId (phone) and candidateId required');
+    if (!userId || !candidateId) return bad(c, 'userId and candidateId required');
     try {
       const election = new ElectionEntity(c.env, c.req.param('id'));
-      const state = await election.getState();
-      if (state.status !== 'active') return bad(c, 'Election is not open for voting');
-      if (state.votedUserIds.includes(userId)) return bad(c, 'You have already voted from this device/number');
       const receiptId = await election.castVote(userId, candidateId);
       return ok(c, { receiptId, timestamp: Date.now(), electionId: c.req.param('id') });
     } catch (e: any) {
@@ -66,67 +57,49 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/voters', async (c) => {
     const data = await c.req.json<User>();
-    if (!data.phone) return bad(c, 'Phone number is required for verification');
+    if (!data.phone) return bad(c, 'Phone number required');
     const phoneId = data.phone.trim();
-    const existingVoter = new UserEntity(c.env, phoneId);
-    if (await existingVoter.exists()) {
-      return bad(c, 'This phone number is already registered in the electoral roll');
-    }
-    const user = await UserEntity.create(c.env, {
-      ...data,
-      id: phoneId,
-      role: 'voter'
-    });
+    const existing = new UserEntity(c.env, phoneId);
+    if (await existing.exists()) return bad(c, 'Phone number already registered');
+    const user = await UserEntity.create(c.env, { ...data, id: phoneId, role: 'voter' });
     return ok(c, user);
+  });
+  app.post('/api/voters/bulk', async (c) => {
+    const { voters } = await c.req.json<{ voters: Partial<User>[] }>();
+    if (!voters || !Array.isArray(voters)) return bad(c, 'Invalid payload');
+    let imported = 0;
+    let skipped = 0;
+    for (const v of voters) {
+      if (!v.phone) { skipped++; continue; }
+      const id = v.phone.trim();
+      const entity = new UserEntity(c.env, id);
+      if (await entity.exists()) {
+        skipped++;
+      } else {
+        await UserEntity.create(c.env, {
+          id,
+          name: v.name || 'Unknown Voter',
+          district: v.district || 'National',
+          phone: id,
+          role: 'voter'
+        });
+        imported++;
+      }
+    }
+    return ok(c, { imported, skipped });
   });
   // ADMIN STATS
   app.get('/api/admin/stats', async (c) => {
     const elections = await ElectionEntity.list(c.env);
     const users = await UserEntity.list(c.env);
     const totalVotes = elections.items.reduce((sum, e) => sum + e.votedUserIds.length, 0);
-    const activeElections = elections.items.filter(e => e.status === 'active').length;
     return ok(c, {
       totalVoters: users.items.length,
       totalVotesCast: totalVotes,
-      activeElections,
+      activeElections: elections.items.filter(e => e.status === 'active').length,
       turnoutPercentage: users.items.length > 0 ? (totalVotes / users.items.length) * 100 : 0,
       electionSummaries: elections.items
     });
   });
-  // SEO: ROBOTS.TXT
-  app.get('/robots.txt', (c) => {
-    const body = [
-      'User-agent: *',
-      'Allow: /',
-      'Allow: /voter/',
-      'Allow: /public/',
-      'Disallow: /admin/',
-      '',
-      `Sitemap: ${new URL(c.req.url).origin}/sitemap.xml`
-    ].join('\n');
-    return c.text(body);
-  });
-  // SEO: SITEMAP.XML
-  app.get('/sitemap.xml', async (c) => {
-    const origin = new URL(c.req.url).origin;
-    const elections = await ElectionEntity.list(c.env);
-    const activeElections = elections.items.filter(e => e.status === 'active');
-    const urls = [
-      { loc: origin, priority: '1.0' },
-      { loc: `${origin}/voter`, priority: '0.8' },
-      ...activeElections.map(e => ({
-        loc: `${origin}/public/election/${e.id}`,
-        priority: '0.9'
-      }))
-    ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url>
-    <loc>${u.loc}</loc>
-    <priority>${u.priority}</priority>
-    <changefreq>daily</changefreq>
-  </url>`).join('\n')}
-</urlset>`;
-    return c.body(xml, 200, { 'Content-Type': 'application/xml' });
-  });
+  app.get('/robots.txt', (c) => c.text('User-agent: *\nAllow: /'));
 }
