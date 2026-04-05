@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, User as UserType } from '@shared/types';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { format, isValid } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { SEO } from '@/components/SEO';
 import { toast } from 'sonner';
@@ -39,6 +38,9 @@ export function VoterDashboard() {
       queryClient.invalidateQueries({ queryKey: ['elections'] });
       setIsRegOpen(false);
       toast.success('Identity verified and registered');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Registration failed');
     }
   });
   const maskPhone = (phone?: string) => {
@@ -48,7 +50,12 @@ export function VoterDashboard() {
   const { openElections, closedElections } = useMemo(() => {
     const list = elections ?? [];
     if (!user) return { openElections: [], closedElections: [] };
-    const relevant = list.filter(e => e.targetDistrict === 'National' || e.targetDistrict === user.district);
+    // Defensive: check targetDistrict and district existence
+    const relevant = list.filter(e => {
+      const eDist = e.targetDistrict ?? 'National';
+      const uDist = user.district ?? '';
+      return eDist === 'National' || eDist === uDist;
+    });
     return {
       openElections: relevant.filter(e => e.status === 'active'),
       closedElections: relevant.filter(e => e.status === 'closed')
@@ -120,7 +127,8 @@ export function VoterDashboard() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {displayElections.map(election => {
-                const hasVoted = election.votedUserIds?.includes(user.id);
+                // Defensive: Ensure votedUserIds is array
+                const hasVoted = Array.isArray(election.votedUserIds) && election.votedUserIds.includes(user.id);
                 return (
                   <Card key={election.id} className={cn(
                     "overflow-hidden border-2 transition-all duration-300 rounded-3xl bg-card/50",
@@ -176,7 +184,11 @@ export function VoterDashboard() {
           <form onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
-            registerMutation.mutate({ name: fd.get('name') as string, district: fd.get('district') as string, phone: `+233${phoneVal}` });
+            registerMutation.mutate({ 
+              name: fd.get('name') as string, 
+              district: fd.get('district') as string, 
+              phone: `+233${phoneVal}` 
+            });
           }} className="space-y-6">
             <DialogHeader>
               <DialogTitle>Voter Verification</DialogTitle>

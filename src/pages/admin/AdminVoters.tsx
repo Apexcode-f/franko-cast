@@ -54,8 +54,28 @@ export function AdminVoters() {
   };
   const filteredVoters = (voters ?? []).filter(v => {
     const term = search.toLowerCase();
-    return (v.name ?? '').toLowerCase().includes(term) || (v.district ?? '').toLowerCase().includes(term) || (v.phone ?? '').includes(term);
+    // Harden: resilient to null values
+    const name = (v.name ?? '').toLowerCase();
+    const district = (v.district ?? '').toLowerCase();
+    const phone = (v.phone ?? '').toLowerCase();
+    return name.includes(term) || district.includes(term) || phone.includes(term);
   });
+  const handleExport = () => {
+    const csv = [["Name", "District", "Phone"], ...filteredVoters.map(v => [v.name, v.district, v.phone])].map(e => e.join(",")).join("\n");
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; 
+    a.download = `voter-registry-${new Date().toISOString().split('T')[0]}.csv`; 
+    a.click();
+    // Harden: revoke to prevent leaks
+    window.URL.revokeObjectURL(url);
+    toast.info('Registry exported');
+  };
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['voters'] });
+    toast.info('Refreshing registry...');
+  };
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -68,13 +88,7 @@ export function AdminVoters() {
           <Button variant="outline" className="h-12 sm:h-11 border-blue-200 text-blue-600" onClick={() => fileInputRef.current?.click()}>
             <Upload className="h-4 w-4 mr-2" /> Import
           </Button>
-          <Button variant="outline" className="h-12 sm:h-11" onClick={() => {
-             const csv = [["Name", "District", "Phone"], ...filteredVoters.map(v => [v.name, v.district, v.phone])].map(e => e.join(",")).join("\n");
-             const blob = new Blob([csv], { type: 'text/csv' });
-             const url = URL.createObjectURL(blob);
-             const a = document.createElement('a');
-             a.href = url; a.download = 'registry.csv'; a.click();
-          }}>
+          <Button variant="outline" className="h-12 sm:h-11" onClick={handleExport}>
             <Database className="h-4 w-4 mr-2" /> Export
           </Button>
           <AlertDialog>
@@ -96,14 +110,19 @@ export function AdminVoters() {
           </AlertDialog>
         </div>
       </div>
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-        <Input
-          placeholder="Search by name, district, or phone..."
-          className="pl-12 h-14 bg-card/50 text-base shadow-sm border-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-blue-500"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+            placeholder="Search by name, district, or phone..."
+            className="pl-12 h-14 bg-card/50 text-base shadow-sm border-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-blue-500"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+        </div>
+        <Button variant="outline" size="icon" className="h-14 w-14 shrink-0" onClick={handleRefresh} disabled={isFetching}>
+          <RefreshCw className={cn("h-5 w-5", isFetching && "animate-spin")} />
+        </Button>
       </div>
       {/* Desktop Table View */}
       <div className="hidden md:block">

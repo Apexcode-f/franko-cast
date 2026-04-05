@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
 import { UserEntity, ElectionEntity } from "./entities";
-import { ok, bad, notFound } from './core-utils';
+import { ok, bad, notFound, Index } from './core-utils';
 import { Election, User } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // ELECTIONS
@@ -90,8 +90,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/voters/clear', async (c) => {
     try {
-      const page = await UserEntity.list(c.env);
-      const ids = (page.items ?? []).map(v => v.id);
+      // Harden: Use Index.list() to get ALL IDs bypassing pagination limits for complete purge
+      const idx = new Index<string>(c.env, UserEntity.indexName);
+      const ids = await idx.list();
       const count = await UserEntity.deleteMany(c.env, ids);
       return ok(c, { deleted: count });
     } catch (e: any) {
@@ -102,14 +103,16 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/admin/stats', async (c) => {
     const elections = await ElectionEntity.list(c.env);
     const users = await UserEntity.list(c.env);
-    const electionList = elections.items ?? [];
-    const userList = users.items ?? [];
+    // Harden: Add fallback empty arrays
+    const electionList = elections?.items ?? [];
+    const userList = users?.items ?? [];
     const totalVotes = electionList.reduce((sum, e) => {
       const voteCount = Array.isArray(e.votedUserIds) ? e.votedUserIds.length : 0;
       return sum + voteCount;
     }, 0);
     const totalVoters = userList.length;
-    const turnoutPercentage = totalVoters > 0 ? (totalVotes / totalVoters) * 100 : 0;
+    // Harden: Prevent statistical anomalies (cap at 100%)
+    const turnoutPercentage = totalVoters > 0 ? Math.min(100, (totalVotes / totalVoters) * 100) : 0;
     return ok(c, {
       totalVoters,
       totalVotesCast: totalVotes,

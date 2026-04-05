@@ -1,6 +1,7 @@
 import React from "react";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { cn } from "@/lib/utils";
 type AppLayoutProps = {
   children: React.ReactNode;
   container?: boolean;
@@ -29,8 +30,4 @@ export function AppLayout({ children, container = false, className, contentClass
       </SidebarInset>
     </SidebarProvider>
   );
-}
-// Inline helper since it's a structural component
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(" ");
 }
