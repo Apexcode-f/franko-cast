@@ -66,7 +66,7 @@ export function AdminDashboard() {
           <CardContent>
             <div className="text-3xl font-bold">{turnout.toFixed(1)}%</div>
             <div className="w-full h-1.5 bg-muted mt-3 rounded-full overflow-hidden">
-              <div className="bg-blue-600 h-full transition-all duration-1000" style={{ width: `${turnout}%` }} />
+              <div className="bg-blue-600 h-full transition-all duration-700 ease-out" style={{ width: `${turnout}%` }} />
             </div>
           </CardContent>
         </Card>
@@ -75,7 +75,7 @@ export function AdminDashboard() {
         <Card className="lg:col-span-1 border-none shadow-soft bg-card/50 backdrop-blur">
           <CardHeader>
             <CardTitle className="text-lg">Live Vote Distribution</CardTitle>
-            <p className="text-sm text-muted-foreground">{activeElection?.title || 'No election currently polling'}</p>
+            <p className="text-sm text-muted-foreground truncate">{activeElection?.title || 'No election currently polling'}</p>
           </CardHeader>
           <CardContent className="h-[400px]">
             {chartData.length > 0 ? (
@@ -85,8 +85,8 @@ export function AdminDashboard() {
                   <XAxis dataKey="name" fontSize={11} tickLine={false} axisLine={false} />
                   <YAxis fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(0,0,0,0.02)' }}
-                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
+                    cursor={{ fill: 'hsl(var(--muted))', opacity: 0.1 }}
+                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--foreground))' }}
                   />
                   <Bar dataKey="votes" radius={[6, 6, 0, 0]} barSize={40}>
                     {chartData.map((entry, index) => (
@@ -97,7 +97,7 @@ export function AdminDashboard() {
               </ResponsiveContainer>
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-3 opacity-40">
-                <AlertCircle className="h-10 w-10" />
+                <AlertCircle className="h-10 w-10 text-primary" />
                 <p className="text-sm font-medium">Waiting for incoming ballot data...</p>
               </div>
             )}
@@ -127,7 +127,7 @@ export function AdminDashboard() {
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--foreground))' }} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-2 mt-4 max-w-sm mx-auto">
@@ -142,7 +142,7 @@ export function AdminDashboard() {
               </>
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-3 opacity-40">
-                <AlertCircle className="h-10 w-10" />
+                <AlertCircle className="h-10 w-10 text-primary" />
                 <p className="text-sm font-medium">Analytics pending active participation.</p>
               </div>
             )}

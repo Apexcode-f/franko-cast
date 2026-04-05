@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, User, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, MOCK_ADMIN, MOCK_VOTER } from '@/store/useAuthStore';
 import { ThemeToggle } from '@/components/ThemeToggle';
 export function AuthPage() {
   const navigate = useNavigate();
   const login = useAuthStore(s => s.login);
   const handleLogin = (role: 'admin' | 'voter') => {
-    login(role);
+    const mockUser = role === 'admin' ? MOCK_ADMIN : MOCK_VOTER;
+    login(mockUser);
     navigate(role === 'admin' ? '/admin' : '/voter');
   };
   return (
@@ -37,9 +38,9 @@ export function AuthPage() {
             <CardDescription>Select your portal to continue</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button 
-              size="lg" 
-              className="w-full h-16 text-lg gap-3 bg-blue-600 hover:bg-blue-700 shadow-lg transition-all hover:scale-[1.02]"
+            <Button
+              size="lg"
+              className="w-full h-16 text-lg gap-3 bg-blue-600 hover:bg-blue-700 shadow-lg transition-all hover:scale-[1.02] text-white"
               onClick={() => handleLogin('voter')}
             >
               <User className="h-6 w-6" />
@@ -53,9 +54,9 @@ export function AuthPage() {
                 <span className="bg-background px-2 text-muted-foreground">Internal Access</span>
               </div>
             </div>
-            <Button 
+            <Button
               variant="outline"
-              size="lg" 
+              size="lg"
               className="w-full h-16 text-lg gap-3 border-2 transition-all hover:scale-[1.02]"
               onClick={() => handleLogin('admin')}
             >
