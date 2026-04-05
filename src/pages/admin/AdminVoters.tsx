@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from 'sonner';
 import type { User as UserType } from '@shared/types';
 import { cn } from '@/lib/utils';
+import { SEO } from '@/components/SEO';
 export function AdminVoters() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -59,23 +60,9 @@ export function AdminVoters() {
     const phone = (v?.phone || '').toLowerCase();
     return name.includes(term) || district.includes(term) || phone.includes(term);
   });
-  const handleExport = () => {
-    const csv = [["Name", "District", "Phone"], ...filteredVoters.map(v => [v.name, v.district, v.phone])].map(e => e.join(",")).join("\n");
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `voter-registry-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
-    toast.info('Registry exported');
-  };
-  const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['voters'] });
-    toast.info('Refreshing registry...');
-  };
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
+      <SEO title="Electoral Registry" noindex={true} />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">Electoral Registry</h1>
@@ -85,9 +72,6 @@ export function AdminVoters() {
           <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".csv" className="hidden" />
           <Button variant="outline" className="h-12 sm:h-11 border-blue-200 text-blue-600" onClick={() => fileInputRef.current?.click()}>
             <Upload className="h-4 w-4 mr-2" /> Import
-          </Button>
-          <Button variant="outline" className="h-12 sm:h-11" onClick={handleExport}>
-            <Database className="h-4 w-4 mr-2" /> Export
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -118,7 +102,7 @@ export function AdminVoters() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <Button variant="outline" size="icon" className="h-14 w-14 shrink-0" onClick={handleRefresh} disabled={isFetching}>
+        <Button variant="outline" size="icon" className="h-14 w-14 shrink-0" onClick={() => queryClient.invalidateQueries({ queryKey: ['voters'] })} disabled={isFetching}>
           <RefreshCw className={cn("h-5 w-5", isFetching && "animate-spin")} />
         </Button>
       </div>

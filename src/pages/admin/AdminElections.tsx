@@ -16,6 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { toast } from 'sonner';
 import type { Election } from '@shared/types';
 import { cn } from '@/lib/utils';
+import { SEO } from '@/components/SEO';
 export function AdminElections() {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -70,6 +71,7 @@ export function AdminElections() {
   }, []);
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
+      <SEO title="Election Management" noindex={true} />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-1">
           <h1 className="text-3xl font-display font-bold tracking-tight text-foreground">Election Management</h1>

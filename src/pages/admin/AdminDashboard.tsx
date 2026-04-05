@@ -24,7 +24,7 @@ export function AdminDashboard() {
   const turnout = stats.totalVoters > 0 ? (stats.totalVotesCast / stats.totalVoters) * 100 : 0;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
-      <SEO title="Admin Command Center" noindex />
+      <SEO title="Admin Command Center" noindex={true} />
       <div className="space-y-2 text-center md:text-left">
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display font-bold tracking-tight">Admin Command Center</h1>
         <p className="text-muted-foreground text-base sm:text-lg">Real-time election oversight and analytics.</p>

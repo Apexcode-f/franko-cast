@@ -8,7 +8,6 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { SEO } from '@/components/SEO';
 export function AuthPage() {
   const navigate = useNavigate();
-  // Strict selector pattern: stable functions
   const login = useAuthStore(s => s.login);
   const handleLogin = (role: 'admin' | 'voter' | 'guest') => {
     let user;
@@ -18,9 +17,24 @@ export function AuthPage() {
     login(user);
     navigate(role === 'admin' ? '/admin' : '/voter');
   };
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "FrankoCast Ghana",
+    "url": window.location.origin,
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": `${window.location.origin}/voter?q={search_term_string}`,
+      "query-input": "required name=search_term_string"
+    }
+  };
   return (
     <div className="min-h-screen flex flex-col lg:grid lg:grid-cols-2">
-      <SEO title="Secure Registry Portal" />
+      <SEO 
+        title="Secure Registry Portal" 
+        jsonLd={websiteSchema}
+        preloadAssets={['https://images.unsplash.com/photo-1540910419892-f0c74b0e8968?auto=format&fit=crop&q=80&w=1200']}
+      />
       <ThemeToggle />
       <div className="flex-1 lg:flex flex-col justify-center p-8 sm:p-12 md:p-16 lg:p-20 bg-brand-dark text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-mesh opacity-20" />

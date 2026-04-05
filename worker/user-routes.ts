@@ -4,6 +4,36 @@ import { UserEntity, ElectionEntity } from "./entities";
 import { ok, bad, notFound, Index } from './core-utils';
 import { Election, User } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
+  // SEO & METADATA
+  app.get('/robots.txt', (c) => {
+    const robots = [
+      'User-agent: *',
+      'Allow: /',
+      'Allow: /public/',
+      'Disallow: /admin/',
+      'Disallow: /api/',
+      `Sitemap: ${new URL(c.req.url).origin}/sitemap.xml`
+    ].join('\n');
+    return c.text(robots);
+  });
+  app.get('/sitemap.xml', async (c) => {
+    const origin = new URL(c.req.url).origin;
+    const elections = await ElectionEntity.list(c.env);
+    const electionList = elections?.items ?? [];
+    const urls = [
+      `<url><loc>${origin}/</loc><priority>1.0</priority></url>`,
+      ...electionList
+        .filter(e => e.status === 'active')
+        .map(e => `<url><loc>${origin}/public/election/${e.id}</loc><priority>0.8</priority></url>`)
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  ${urls.join('\n  ')}
+</urlset>`;
+    return new Response(xml, {
+      headers: { 'Content-Type': 'application/xml' }
+    });
+  });
   // ELECTIONS
   app.get('/api/elections', async (c) => {
     const page = await ElectionEntity.list(c.env);
@@ -109,7 +139,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return sum + voteCount;
     }, 0);
     const totalVoters = userList.length;
-    const turnoutPercentage = totalVoters > 0 ? Math.min(100, Math.max(0, (totalVotes / totalVoters) * 100)) : 0;
+    const turnoutPercentage = totalVoters > 0 ? (totalVotes / totalVoters) * 100 : 0;
     return ok(c, {
       totalVoters,
       totalVotesCast: totalVotes,
@@ -118,5 +148,4 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       electionSummaries: electionList
     });
   });
-  app.get('/robots.txt', (c) => c.text('User-agent: *\nAllow: /'));
 }

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Trophy, Users, Calendar, ShieldCheck, AlertCircle, Info, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Trophy, Users, ShieldCheck, AlertCircle, Info, RefreshCw } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
@@ -74,9 +74,8 @@ export function ElectionResults() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SEO
-        title={`${election.title} | FrankoCast Verified Results`}
+        title={`${election.title} Results`}
         description={`View official tally for ${election.title}. Data sealed via FrankoCast phone identity.`}
-        ogImage="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200"
         jsonLd={electionSchema}
       />
       <div className="py-8 md:py-12 space-y-8 animate-fade-in">
@@ -94,7 +93,7 @@ export function ElectionResults() {
             </div>
             <Card className="p-4 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 shadow-sm shrink-0">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="h-6 w-6 text-emerald-500" />
+                <ShieldCheck className="h-6 w-6 text-emerald-500" loading="lazy" />
                 <div>
                   <p className="text-xs font-bold text-emerald-600 uppercase">Immutable Tally</p>
                   <p className="text-sm font-medium">FrankoCast Sealed</p>

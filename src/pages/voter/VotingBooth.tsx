@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Election, VoteReceipt } from '@shared/types';
 import { cn } from '@/lib/utils';
@@ -16,7 +17,6 @@ import { SEO } from '@/components/SEO';
 export function VotingBooth() {
   const { id } = useParams();
   const navigate = useNavigate();
-  // Strict selector pattern: primitive ID only
   const userId = useAuthStore(s => s.user?.id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data: election, isLoading } = useQuery({
@@ -37,7 +37,7 @@ export function VotingBooth() {
   if (voteMutation.isSuccess && voteMutation.data) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-emerald-50 dark:bg-emerald-900/10">
-        <SEO title="Success" noindex />
+        <SEO title="Vote Confirmed" noindex={true} />
         <Card className="max-w-md w-full p-8 sm:p-12 text-center space-y-8 rounded-3xl border-emerald-500/20 shadow-2xl">
           <div className="mx-auto w-24 h-24 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-emerald-500/20 shadow-xl">
             <Check className="h-12 w-12" />
@@ -61,7 +61,7 @@ export function VotingBooth() {
   const selectedCandidate = election.candidates.find(c => c.id === selectedId);
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 pb-36 md:py-12 md:pb-40">
-      <SEO title={`Vote: ${election.title}`} />
+      <SEO title={`Vote: ${election.title}`} noindex={true} />
       <div className="flex items-center gap-4 mb-10">
         <Button variant="ghost" size="icon" onClick={() => navigate('/voter')} className="h-12 w-12">
           <ArrowLeft className="h-6 w-6" />
@@ -83,13 +83,14 @@ export function VotingBooth() {
               "relative overflow-hidden border-2 transition-all h-full rounded-3xl",
               selectedId === candidate.id ? "border-blue-500 ring-4 ring-blue-500/10" : "hover:border-blue-300"
             )}>
-              <div className="aspect-[16/9] overflow-hidden">
+              <AspectRatio ratio={16 / 9}>
                 <img
                   src={candidate.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(candidate.name)}&size=512`}
                   alt={candidate.name}
-                  className={cn("w-full h-full object-cover", selectedId === candidate.id ? "scale-105" : "grayscale-[0.3]")}
+                  loading="lazy"
+                  className={cn("w-full h-full object-cover transition-transform", selectedId === candidate.id ? "scale-105" : "grayscale-[0.3]")}
                 />
-              </div>
+              </AspectRatio>
               <CardContent className="p-6">
                 <div className="flex justify-between items-center mb-3">
                   <h3 className="text-xl font-bold">{candidate.name}</h3>

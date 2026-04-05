@@ -14,7 +14,6 @@ import { SEO } from '@/components/SEO';
 export function PublicElectionLanding() {
   const { id } = useParams();
   const navigate = useNavigate();
-  // Strict selector pattern: stable function only
   const login = useAuthStore(s => s.login);
   const [phoneVal, setPhoneVal] = useState('');
   const { data: election, isLoading } = useQuery({
@@ -49,13 +48,33 @@ export function PublicElectionLanding() {
       </Card>
     </div>
   );
+  const electionSchema = {
+    "@context": "https://schema.org",
+    "@type": "ElectionEvent",
+    "name": election.title,
+    "description": election.description,
+    "startDate": new Date(election.createdAt).toISOString(),
+    "location": {
+      "@type": "Place",
+      "name": election.targetDistrict || "National"
+    },
+    "organizer": {
+      "@type": "Organization",
+      "name": "FrankoCast Ghana"
+    }
+  };
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <SEO title={`Join ${election.title} | FrankoCast`} />
+      <SEO 
+        title={`Join ${election.title}`} 
+        description={election.description}
+        jsonLd={electionSchema}
+        canonical={`${window.location.origin}/public/election/${id}`}
+      />
       <div className="min-h-screen flex flex-col items-center justify-center py-12 md:py-20">
         <div className="mb-10 text-center space-y-3 px-4">
           <div className="h-16 w-16 bg-orange-600 rounded-2xl flex items-center justify-center text-white mx-auto shadow-xl">
-            <ShieldCheck className="h-10 w-10" />
+            <ShieldCheck className="h-10 w-10" loading="lazy" />
           </div>
           <h1 className="text-3xl sm:text-4xl font-display font-bold">FrankoCast Voter Verification</h1>
           <p className="text-muted-foreground">Public Onboarding for <span className="text-orange-600 font-bold">{election.title}</span></p>
