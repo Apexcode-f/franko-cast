@@ -28,11 +28,21 @@ export function VotingBooth() {
         method: 'POST',
         body: JSON.stringify({ userId: user?.id, candidateId })
       }),
+    onSuccess: () => {
+      toast.success('Ballot cast successfully');
+    },
     onError: (error: any) => toast.error(error.message || 'Vote submission failed')
   });
+  const handleCastVote = () => {
+    if (!selectedId) {
+      toast.error('Please select a candidate first');
+      return;
+    }
+    voteMutation.mutate(selectedId);
+  };
   if (isLoading) return <div className="min-h-screen flex items-center justify-center">Loading Booth...</div>;
-  if (!election) return <div>Election not found</div>;
-  if (voteMutation.isSuccess) {
+  if (!election) return <div className="min-h-screen flex items-center justify-center">Election not found</div>;
+  if (voteMutation.isSuccess && voteMutation.data) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-emerald-50 dark:bg-emerald-950/20">
         <SEO title={`Vote Recorded | ${election.title}`} noindex />
@@ -58,10 +68,11 @@ export function VotingBooth() {
       </div>
     );
   }
+  const selectedCandidate = election.candidates.find(c => c.id === selectedId);
   return (
-    <div className="max-w-5xl mx-auto px-4 py-12">
-      <SEO 
-        title={`Vote in ${election.title}`} 
+    <div className="max-w-5xl mx-auto px-4 py-12 pb-32">
+      <SEO
+        title={`Vote in ${election.title}`}
         description={`Cast your official ballot for ${election.title}. Verified, anonymous, and cryptographically secured.`}
         ogImage="https://images.unsplash.com/photo-1582139329536-e7284fece509?auto=format&fit=crop&q=80&w=1200"
       />
@@ -72,7 +83,7 @@ export function VotingBooth() {
           <p className="text-muted-foreground">Select one candidate to cast your vote.</p>
         </div>
       </div>
-      <div className="grid md:grid-cols-2 gap-8 mb-24">
+      <div className="grid md:grid-cols-2 gap-8">
         {election.candidates.map((candidate) => (
           <motion.div
             key={candidate.id}
@@ -82,17 +93,19 @@ export function VotingBooth() {
           >
             <Card className={cn(
               "relative overflow-hidden border-2 transition-all h-full",
-              selectedId === candidate.id ? "border-blue-500 ring-2 ring-blue-500/20" : "hover:border-blue-300"
+              selectedId === candidate.id ? "border-blue-500 ring-2 ring-blue-500/20 shadow-lg" : "hover:border-blue-300"
             )}>
               <div className="aspect-[16/9] overflow-hidden">
                 <img
                   src={candidate.photoUrl}
                   alt={candidate.name}
-                  className="w-full h-full object-cover grayscale-[0.5] hover:grayscale-0 transition-all duration-500"
+                  className={cn(
+                    "w-full h-full object-cover transition-all duration-500",
+                    selectedId === candidate.id ? "grayscale-0 scale-105" : "grayscale-[0.5] hover:grayscale-0"
+                  )}
                   onError={(e) => {
                     const target = e.currentTarget;
-                    const name = candidate.name;
-                    target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Candidate')}&size=400&background=6B7280&color=fff`;
+                    target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(candidate.name || 'Candidate')}&size=400&background=6B7280&color=fff`;
                   }}
                 />
               </div>
@@ -103,7 +116,7 @@ export function VotingBooth() {
                 </div>
                 <p className="text-muted-foreground text-sm leading-relaxed">{candidate.bio}</p>
                 {selectedId === candidate.id && (
-                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-4 right-4 bg-blue-500 text-white rounded-full p-1 shadow-lg">
+                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-4 right-4 bg-blue-500 text-white rounded-full p-1 shadow-lg z-10">
                     <Check className="h-5 w-5" />
                   </motion.div>
                 )}
@@ -113,40 +126,52 @@ export function VotingBooth() {
         ))}
       </div>
       <AnimatePresence>
-        {selectedId && (
+        {selectedId && !voteMutation.isSuccess && (
           <motion.div
-            initial={{ y: 100 }}
-            animate={{ y: 0 }}
-            exit={{ y: 100 }}
-            className="fixed bottom-0 left-0 right-0 p-6 bg-background/80 backdrop-blur-md border-t z-50"
+            initial={{ y: 100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 100, opacity: 0 }}
+            className="fixed bottom-0 left-0 right-0 p-6 bg-background/95 backdrop-blur-md border-t z-50 shadow-2xl"
           >
             <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-4">
-                <ShieldCheck className="h-8 w-8 text-blue-500" />
+                <div className="h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                  <ShieldCheck className="h-6 w-6 text-blue-600" />
+                </div>
                 <div>
-                  <span className="text-sm font-medium text-muted-foreground">Selection Ready</span>
-                  <p className="font-bold text-lg">{election.candidates.find(c => c.id === selectedId)?.name}</p>
+                  <span className="text-xs font-bold text-blue-600 uppercase tracking-widest">Selection Confirmed</span>
+                  <p className="font-bold text-lg leading-tight">{selectedCandidate?.name}</p>
                 </div>
               </div>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button size="lg" className="px-12 h-14 text-lg font-bold bg-blue-600 hover:bg-blue-700 shadow-blue-500/20 shadow-xl">Cast Final Ballot</Button>
+                  <Button size="lg" className="px-12 h-14 text-lg font-bold bg-blue-600 hover:bg-blue-700 shadow-blue-500/20 shadow-xl transition-all active:scale-95">
+                    Cast Final Ballot
+                  </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogTitle>Confirm Your Choice</AlertDialogTitle>
                     <AlertDialogDescription>
-                      You are about to vote for <span className="font-bold text-foreground">{election.candidates.find(c => c.id === selectedId)?.name}</span>. This action is irreversible and final. Your identity will remain anonymous.
+                      You are casting a ballot for <span className="font-bold text-foreground">{selectedCandidate?.name}</span>. This action is cryptographically sealed and irreversible.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Review Selection</AlertDialogCancel>
+                    <AlertDialogCancel disabled={voteMutation.isPending}>Review Selection</AlertDialogCancel>
                     <AlertDialogAction
-                      className="bg-blue-600 hover:bg-blue-700"
-                      onClick={() => voteMutation.mutate(selectedId)}
+                      className="bg-blue-600 hover:bg-blue-700 min-w-[140px]"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleCastVote();
+                      }}
                       disabled={voteMutation.isPending}
                     >
-                      {voteMutation.isPending ? "Processing..." : "Yes, Confirm My Vote"}
+                      {voteMutation.isPending ? (
+                        <div className="flex items-center gap-2">
+                          <RefreshCcw className="h-4 w-4 animate-spin" />
+                          Sealing...
+                        </div>
+                      ) : "Confirm Vote"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
