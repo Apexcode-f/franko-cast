@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 export function VoterDashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const focusId = searchParams.get('focus');
   const user = useAuthStore(s => s.user);
   const logout = useAuthStore(s => s.logout);
@@ -43,17 +43,18 @@ export function VoterDashboard() {
     onError: (err: any) => toast.error(err.message || 'Registration failed')
   });
   const maskPhone = (phone?: string) => {
-    if (!phone) return 'Unverified Identity';
+    if (!phone || phone.trim() === '') return 'Unverified Identity';
     try {
-      const clean = phone.replace('+', '');
-      if (clean.length < 10) return phone;
-      return `+${clean.substring(0, 3)} ******${clean.slice(-3)}`;
+      const clean = phone.replace(/\+/g, '');
+      if (clean.length < 7) return phone;
+      const start = phone.startsWith('+') ? 4 : 3;
+      return `${phone.substring(0, start)} ******${phone.slice(-3)}`;
     } catch {
       return 'Verified Identity';
     }
   };
   const { openElections, closedElections } = useMemo(() => {
-    if (!elections || !user || !user.phone) return { openElections: [], closedElections: [] };
+    if (!elections || !user) return { openElections: [], closedElections: [] };
     const relevant = elections.filter(e =>
       e.targetDistrict === 'National' || e.targetDistrict === user.district
     );
@@ -66,10 +67,9 @@ export function VoterDashboard() {
     ? openElections.filter(e => e.id === focusId)
     : openElections;
   if (!user) {
-    navigate('/');
     return null;
   }
-  const isVerified = !!user.phone;
+  const isVerified = !!user.phone && user.phone !== '';
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SEO title="Voter Dashboard" description="Securely cast your vote and view results." />
@@ -85,7 +85,7 @@ export function VoterDashboard() {
               <div className="flex flex-wrap items-center gap-2">
                 <div className={cn(
                   "flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border",
-                  isVerified 
+                  isVerified
                     ? "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border-blue-100/50"
                     : "bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 border-orange-100/50"
                 )}>
@@ -132,8 +132,8 @@ export function VoterDashboard() {
                         <Label>Phone Number</Label>
                         <div className="flex gap-2">
                           <div className="bg-muted border rounded-md px-3 flex items-center text-sm font-mono">+233</div>
-                          <Input 
-                            value={phoneVal} 
+                          <Input
+                            value={phoneVal}
                             onChange={(e) => setPhoneVal(e.target.value.replace(/\D/g, '').slice(0, 9))}
                             placeholder="201234567"
                             className="font-mono"

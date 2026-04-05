@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import type { User } from '@shared/types';
 import { cn } from '@/lib/utils';
@@ -18,10 +19,10 @@ export function AdminVoters() {
     queryFn: () => api<User[]>('/api/voters')
   });
   const bulkImportMutation = useMutation({
-    mutationFn: (data: Partial<User>[]) => 
-      api<{ imported: number; skipped: number }>('/api/voters/bulk', { 
-        method: 'POST', 
-        body: JSON.stringify({ voters: data }) 
+    mutationFn: (data: Partial<User>[]) =>
+      api<{ imported: number; skipped: number }>('/api/voters/bulk', {
+        method: 'POST',
+        body: JSON.stringify({ voters: data })
       }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['voters'] });
@@ -77,8 +78,8 @@ export function AdminVoters() {
         </div>
         <div className="flex gap-2 w-full md:w-auto">
           <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".csv" className="hidden" />
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             className="gap-2 h-11 flex-1 md:flex-none border-blue-200 text-blue-600 hover:bg-blue-50"
             onClick={() => fileInputRef.current?.click()}
             disabled={bulkImportMutation.isPending}

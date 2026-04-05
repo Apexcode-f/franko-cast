@@ -12,7 +12,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import '@/index.css'
-import { HomePage } from '@/pages/HomePage';
+import { AuthPage } from '@/pages/AuthPage';
 import { VoterDashboard } from '@/pages/voter/VoterDashboard';
 import { VotingBooth } from '@/pages/voter/VotingBooth';
 import { ElectionResults } from '@/pages/voter/ElectionResults';
@@ -27,7 +27,7 @@ const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <HomePage />,
+    element: <AuthPage />,
     errorElement: <RouteErrorBoundary />,
   },
   {
