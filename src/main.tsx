@@ -22,6 +22,7 @@ import { AdminElections } from '@/pages/admin/AdminElections';
 import { AdminVoters } from '@/pages/admin/AdminVoters';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { ThemeProvider } from 'next-themes';
 import { Toaster } from '@/components/ui/sonner';
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
@@ -69,10 +70,12 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
-      <ErrorBoundary>
-        <RouterProvider router={router} />
-        <Toaster richColors closeButton />
-      </ErrorBoundary>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ErrorBoundary>
+          <RouterProvider router={router} />
+          <Toaster richColors closeButton />
+        </ErrorBoundary>
+      </ThemeProvider>
     </QueryClientProvider>
   </HelmetProvider>,
 )

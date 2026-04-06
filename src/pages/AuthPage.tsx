@@ -8,13 +8,13 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { SEO } from '@/components/SEO';
 export function AuthPage() {
   const navigate = useNavigate();
-  const login = useAuthStore(s => s.login);
+  
   const handleLogin = (role: 'admin' | 'voter' | 'guest') => {
     let user;
     if (role === 'admin') user = MOCK_ADMIN;
     else if (role === 'voter') user = MOCK_VOTER;
     else user = MOCK_GUEST_VOTER;
-    login(user);
+    useAuthStore.getState().login(user);
     navigate(role === 'admin' ? '/admin' : '/voter');
   };
   const websiteSchema = {
