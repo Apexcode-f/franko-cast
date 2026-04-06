@@ -22,7 +22,7 @@ export function AppSidebar(): JSX.Element {
     navigate('/');
   };
   return (
-    <Sidebar>
+    <Sidebar className="z-[40]">
       <SidebarHeader>
         <div className="flex items-center gap-3 px-3 py-4">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white">

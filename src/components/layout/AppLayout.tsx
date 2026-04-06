@@ -14,9 +14,9 @@ export function AppLayout({ children, container = false, className, contentClass
       <AppSidebar />
       <SidebarInset className={cn("overflow-x-hidden relative min-h-screen", className)}>
         {/* Mobile Trigger Bar */}
-        <div className="sticky top-0 left-0 p-4 z-40 md:absolute pointer-events-none">
+        <div className="sticky top-0 left-0 p-4 z-50 md:absolute pointer-events-none">
           <div className="inline-flex bg-background/80 backdrop-blur-md border border-border shadow-lg rounded-xl p-1 pointer-events-auto">
-            <SidebarTrigger className="h-10 w-10 md:h-12 md:w-12" />
+            <SidebarTrigger className="h-10 w-10 md:h-12 md:w-12 z-[50]" />
           </div>
         </div>
         {/* Content Area */}
