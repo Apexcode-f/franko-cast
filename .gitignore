@@ -1,3 +1,8 @@
-
-# Bootstrap marker
+node_modules/
+dist/
+.wrangler/
+.bootstrap-complete
+node_modules/
+dist/
+.wrangler/
 .bootstrap-complete
